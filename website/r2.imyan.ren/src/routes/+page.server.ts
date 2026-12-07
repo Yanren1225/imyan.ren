@@ -191,9 +191,14 @@ export const actions = {
     }
   },
 
-  logout: async ({ cookies }) => {
+  logout: async ({ cookies, url }) => {
     clearOAuthSession(cookies)
     const issuer = (env.OAUTH_ISSUER || 'https://auth.imyan.ren').replace(/\/+$/, '')
-    throw redirect(303, `${issuer}/oauth/logout`)
+    const logoutUrl = new URL(`${issuer}/oauth/logout`)
+    if (env.OAUTH_CLIENT_ID) {
+      logoutUrl.searchParams.set('client_id', env.OAUTH_CLIENT_ID)
+      logoutUrl.searchParams.set('post_logout_redirect_uri', `${url.origin}/`)
+    }
+    throw redirect(303, logoutUrl.toString())
   },
 } satisfies Actions
