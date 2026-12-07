@@ -1,6 +1,6 @@
 import { clearOAuthSession } from '@yanren/auth'
 import { r2, BUCKET_NAME, ENDPOINT } from '$lib/server/r2'
-import { fail } from '@sveltejs/kit'
+import { fail, redirect } from '@sveltejs/kit'
 import type { PageServerLoad, Actions } from './$types'
 import { XMLParser } from 'fast-xml-parser'
 import { env } from '$env/dynamic/private'
@@ -193,6 +193,7 @@ export const actions = {
 
   logout: async ({ cookies }) => {
     clearOAuthSession(cookies)
-    return { success: true }
+    const issuer = (env.OAUTH_ISSUER || 'https://auth.imyan.ren').replace(/\/+$/, '')
+    throw redirect(303, `${issuer}/oauth/logout`)
   },
 } satisfies Actions

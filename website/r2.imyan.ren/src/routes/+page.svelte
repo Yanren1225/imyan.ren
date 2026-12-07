@@ -157,7 +157,6 @@
           <form
             action="?/logout"
             method="POST"
-            use:enhance
             class="inline-block"
           >
             <button
