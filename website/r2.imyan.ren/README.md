@@ -62,11 +62,14 @@ R2 必需变量：
 
 认证必需变量：
 
-- `AUTH_SECRET`: 必须和 `auth.imyan.ren` 一致
+- `OAUTH_CLIENT_ID`: 在 `auth.imyan.ren` 的 `OAUTH_CLIENTS` 中注册的客户端 ID（回调地址为 `https://r2.imyan.ren/auth/callback`）
+- `SESSION_SECRET`: 独立随机密钥，用于签名 `r2.imyan.ren` 本地会话 Cookie（不再需要与 `auth.imyan.ren` 共享 `AUTH_SECRET`）
 
 常用可选变量：
 
-- `COOKIE_DOMAIN`: 共享 Cookie 域名，生产环境通常为 `.imyan.ren`
+- `OAUTH_ISSUER`: OAuth 2.0 认证站地址，默认 `https://auth.imyan.ren`
+- `OAUTH_CLIENT_SECRET`: 对应客户端密钥（若在 `OAUTH_CLIENTS` 中配置了 `client_secret`）
+- `ALLOWED_EMAILS`: 可选，允许访问的邮箱白名单（逗号分隔）
 - `PUBLIC_ASSETS_DOMAIN`: 公开资源域名，例如 `assets.imyan.ren`
 
 ## 行为说明
@@ -88,4 +91,4 @@ Cloudflare Pages 参考配置：
 - Root directory: 仓库根目录
 - 环境变量：按 `.env.example` 配置
 
-生产环境中，`AUTH_SECRET` 和 `COOKIE_DOMAIN` 需要与认证站配置一致，否则共享登录态不会生效。
+生产环境中，只需在 `auth.imyan.ren` 的 `OAUTH_CLIENTS` 注册 `r2.imyan.ren` 的回调地址 `https://r2.imyan.ren/auth/callback`，无需共享 `AUTH_SECRET` 或 `COOKIE_DOMAIN`。

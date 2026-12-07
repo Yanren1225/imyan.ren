@@ -83,3 +83,24 @@ Cloudflare Pages 参考配置：
 - 环境变量：按 `.env.example` 配置
 
 生产环境中，`AUTH_SECRET` 必须和依赖共享登录态的站点保持一致。
+
+## OAuth 2.0 / OIDC Provider
+
+可通过配置 `OAUTH_CLIENTS` 环境变量将 `auth.imyan.ren` 作为标准 OAuth 2.0 / OIDC Identity Provider 提供给外部应用（支持 PKCE `S256`，基于 `AUTH_SECRET` 无状态签名，无需额外数据库）：
+
+- `GET /.well-known/openid-configuration`
+- `GET /oauth/authorize`
+- `POST /oauth/token`
+- `GET /oauth/userinfo`
+
+`OAUTH_CLIENTS` 示例（JSON 数组）：
+
+```json
+[
+  {
+    "client_id": "host-repl",
+    "client_secret": "replace-with-strong-secret",
+    "redirect_uris": ["https://hub.example.com/auth/idp/callback"]
+  }
+]
+```
