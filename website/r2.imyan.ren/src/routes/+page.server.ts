@@ -1,3 +1,4 @@
+import { clearOAuthSession } from '@yanren/auth'
 import { r2, BUCKET_NAME, ENDPOINT } from '$lib/server/r2'
 import { fail } from '@sveltejs/kit'
 import type { PageServerLoad, Actions } from './$types'
@@ -191,10 +192,7 @@ export const actions = {
   },
 
   logout: async ({ cookies }) => {
-    cookies.delete('yanren.session-token', {
-      path: '/',
-      ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
-    })
+    clearOAuthSession(cookies)
     return { success: true }
   },
 } satisfies Actions

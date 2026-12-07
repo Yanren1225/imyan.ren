@@ -48,3 +48,10 @@ export async function requireAuth(event: RequestEvent) {
   }
   return { session }
 }
+
+export {
+  clearOAuthSession,
+  createOAuthClientHandle,
+  type OAuthClientOptions,
+  type OAuthSessionUser,
+} from './oauth-client'

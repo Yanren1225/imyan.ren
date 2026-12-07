@@ -1,27 +1,25 @@
-import { sequence } from '@sveltejs/kit/hooks'
-import { createAuth, requireAuth } from '@yanren/auth'
+import { createOAuthClientHandle } from '@yanren/auth'
 import { env } from '$env/dynamic/private'
 import { dev } from '$app/environment'
 import type { Handle } from '@sveltejs/kit'
 
-if (!env.AUTH_SECRET) {
-  throw new Error('Auth environment variables are not configured. Missing: AUTH_SECRET')
+const sessionSecret = env.SESSION_SECRET || env.AUTH_SECRET
+
+if (!sessionSecret || !env.OAUTH_CLIENT_ID) {
+  throw new Error(
+    'OAuth environment variables are not configured. Required: OAUTH_CLIENT_ID and SESSION_SECRET',
+  )
 }
 
-const { handle: authHandle } = createAuth({
-  secret: env.AUTH_SECRET,
-  cookieDomain: env.COOKIE_DOMAIN,
+const allowedEmails = env.ALLOWED_EMAILS
+  ? env.ALLOWED_EMAILS.split(',').map((email) => email.trim()).filter(Boolean)
+  : []
+
+export const handle: Handle = createOAuthClientHandle({
+  issuer: env.OAUTH_ISSUER || 'https://auth.imyan.ren',
+  clientId: env.OAUTH_CLIENT_ID,
+  clientSecret: env.OAUTH_CLIENT_SECRET || undefined,
+  sessionSecret,
+  allowedEmails,
   dev,
 })
-
-const authGuard: Handle = async ({ event, resolve }) => {
-  // Static assets have no route id and must stay public so the login page can load.
-  // Everything with a route (pages and form actions) requires the shared session.
-  if (event.route.id !== null) {
-    await requireAuth(event)
-  }
-
-  return resolve(event)
-}
-
-export const handle = sequence(authHandle, authGuard)
