@@ -22,10 +22,25 @@
   }: Props = $props()
 
   let isLoading = $state(true)
+  let imgEl = $state<HTMLImageElement | null>(null)
+  let lastErroredSrc: string | null = null
 
   $effect(() => {
-    src
+    const currentSrc = src
+    const el = imgEl
     isLoading = true
+
+    if (el?.complete) {
+      if (el.naturalWidth > 0) {
+        isLoading = false
+      } else {
+        isLoading = false
+        if (lastErroredSrc !== currentSrc) {
+          lastErroredSrc = currentSrc
+          onerror?.(new Event('error'))
+        }
+      }
+    }
   })
 </script>
 
@@ -38,15 +53,22 @@
   {/if}
 
   <img
+    bind:this={imgEl}
     class="img-with-placeholder {imgClass || ''}"
     {src}
     {alt}
     {loading}
     decoding="async"
-    onload={() => (isLoading = false)}
+    onload={() => {
+      if (lastErroredSrc === src) lastErroredSrc = null
+      isLoading = false
+    }}
     onerror={(e) => {
       isLoading = false
-      onerror?.(e)
+      if (lastErroredSrc !== src) {
+        lastErroredSrc = src
+        onerror?.(e)
+      }
     }}
   />
 </div>

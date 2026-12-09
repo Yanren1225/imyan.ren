@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageData } from './$types'
-  import { Terminal, TerminalPrompt } from '@yanren/common'
+  import { MarkdownBody, Terminal, TerminalPrompt } from '@yanren/common'
   import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
@@ -49,9 +49,9 @@
     </Terminal>
   </div>
 
-  <article class="prose">
+  <MarkdownBody>
     {@html data.post.content}
-  </article>
+  </MarkdownBody>
 
   {#if data.post.tags && data.post.tags.length > 0}
     <div class="post-footer">
@@ -122,74 +122,6 @@
     text-decoration-style: solid;
   }
 
-  /* Typography for markdown content */
-  .prose {
-    color: var(--c-text);
-    line-height: 1.8;
-    font-size: 1.1rem;
-  }
-
-  .prose :global(h2) {
-    font-size: 1.8rem;
-    margin-top: 2em;
-    margin-bottom: 1em;
-    color: var(--c-text);
-    border-left: 4px solid var(--c-neon);
-    padding-left: 15px;
-  }
-
-  .prose :global(h3) {
-    font-size: 1.4rem;
-    margin-top: 1.5em;
-    margin-bottom: 0.8em;
-    color: var(--c-text);
-  }
-
-  .prose :global(p) {
-    margin-bottom: 1.5em;
-  }
-
-  .prose :global(a) {
-    color: var(--c-neon);
-    border-bottom: 1px dashed var(--c-neon);
-  }
-
-  .prose :global(a:hover) {
-    border-bottom-style: solid;
-  }
-
-  .prose :global(code) {
-    background: var(--c-bg-soft);
-    padding: 2px 6px;
-    font-family: monospace;
-    font-size: 0.9em;
-  }
-
-  .prose :global(pre) {
-    background: #1a1a1a;
-    padding: 20px;
-    overflow-x: auto;
-    border: 1px solid var(--c-bg-soft);
-    margin-bottom: 2em;
-  }
-
-  .prose :global(pre code) {
-    background: transparent;
-    padding: 0;
-    color: #e0e0e0;
-  }
-
-  .prose :global(ul),
-  .prose :global(ol) {
-    margin-bottom: 1.5em;
-    padding-left: 20px;
-  }
-
-  .prose :global(li) {
-    margin-bottom: 0.5em;
-    list-style-type: disc;
-  }
-
   .post-footer {
     margin-top: 60px;
     padding-top: 30px;
@@ -198,6 +130,7 @@
 
   .tags {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
   }
 

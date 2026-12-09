@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte'
   import { fly, fade } from 'svelte/transition'
   import { toast } from './store.svelte'
   import type { Toast } from './store.svelte'
@@ -10,38 +9,68 @@
 
   let { item }: Props = $props()
 
-  let progress = $state(100)
-  let interval: ReturnType<typeof setInterval>
-  let isPaused = $state(false)
-  const step = 10 // Update every 10ms for smooth progress bar
+  let hovered = $state(false)
+  let focused = $state(false)
+  const isPaused = $derived(hovered || focused)
 
-  onMount(() => {
-    startTimer()
-  })
+  let remaining = 0
+  let startedAt = 0
+  let lastItemId = ''
+  let lastDuration = Number.NaN
 
-  onDestroy(() => {
-    clearInterval(interval)
-  })
+  $effect(() => {
+    const id = item.id
+    const duration = item.duration
+    const paused = isPaused
 
-  function startTimer() {
-    clearInterval(interval)
-    interval = setInterval(() => {
-      if (!isPaused) {
-        progress -= (step / item.duration) * 100
-        if (progress <= 0) {
-          toast.remove(item.id)
-          clearInterval(interval)
-        }
+    if (id !== lastItemId || duration !== lastDuration) {
+      lastItemId = id
+      lastDuration = duration
+      remaining = duration
+    }
+
+    if (duration <= 0 || paused) {
+      return
+    }
+
+    if (remaining <= 0) {
+      toast.remove(id)
+      return
+    }
+
+    startedAt = Date.now()
+    const timer = setTimeout(() => {
+      remaining = 0
+      startedAt = 0
+      toast.remove(id)
+    }, remaining)
+
+    return () => {
+      clearTimeout(timer)
+      if (startedAt > 0) {
+        remaining = Math.max(0, remaining - (Date.now() - startedAt))
+        startedAt = 0
       }
-    }, step)
+    }
+  })
+
+  function handleMouseEnter() {
+    hovered = true
   }
 
-  function pause() {
-    isPaused = true
+  function handleMouseLeave() {
+    hovered = false
   }
 
-  function resume() {
-    isPaused = false
+  function handleFocusIn() {
+    focused = true
+  }
+
+  function handleFocusOut(e: FocusEvent) {
+    const currentTarget = e.currentTarget as HTMLElement
+    if (!currentTarget.contains(e.relatedTarget as Node | null)) {
+      focused = false
+    }
   }
 
   function close() {
@@ -66,18 +95,31 @@
   class="toast toast-{item.type}"
   in:fly={{ x: 20, duration: 300 }}
   out:fade={{ duration: 200 }}
-  onmouseenter={pause}
-  onmouseleave={resume}
+  onmouseenter={handleMouseEnter}
+  onmouseleave={handleMouseLeave}
+  onfocusin={handleFocusIn}
+  onfocusout={handleFocusOut}
   role="alert"
 >
   <div class="toast-content">
     <div class="icon {getIcon(item.type)} text-xl"></div>
     <div class="message">{item.message}</div>
-    <button class="close-btn" onclick={close} aria-label="Close notification">
+    <button
+      type="button"
+      class="close-btn"
+      onclick={close}
+      aria-label="Close notification"
+    >
       <div class="i-material-symbols-close text-lg"></div>
     </button>
   </div>
-  <div class="progress-bar" style="width: {progress}%"></div>
+  {#if item.duration > 0}
+    <div
+      class="progress-bar"
+      class:paused={isPaused}
+      style:animation-duration="{item.duration}ms"
+    ></div>
+  {/if}
 </div>
 
 <style>
@@ -131,10 +173,27 @@
     position: absolute;
     bottom: 0;
     left: 0;
+    width: 100%;
     height: 3px;
     background: var(--c-neon);
-    transition: width 10ms linear;
     opacity: 0.7;
+    transform-origin: left;
+    animation-name: toast-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+  }
+
+  .progress-bar.paused {
+    animation-play-state: paused;
+  }
+
+  @keyframes toast-progress {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
   }
 
   /* Type variants */

@@ -1,7 +1,16 @@
 <script lang="ts">
   import { onMount } from "svelte";
 
-  let time = $state(new Date().toLocaleTimeString());
+  interface BatteryManager extends EventTarget {
+    level: number;
+    charging: boolean;
+  }
+
+  interface NavigatorWithBattery extends Navigator {
+    getBattery?: () => Promise<BatteryManager>;
+  }
+
+  let time = $state("--:--:--");
   let coords = $state({ x: 0, y: 0 });
   let location = $state("LOC: LOCATING...");
   let uptime = $state("T+ 00:00:00");
@@ -13,20 +22,64 @@
   let isMobile = $state(false);
 
   onMount(() => {
+    let disposed = false;
+    const controller = new AbortController();
+
     // Fetch location
-    fetch("https://get.geojs.io/v1/ip/geo.json")
-      .then((res) => res.json())
+    fetch("https://get.geojs.io/v1/ip/geo.json", { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch location");
+        return res.json();
+      })
       .then((data) => {
-        const loc = `LOC: ${data.city.toUpperCase()}, ${data.country_code}`;
-        location = loc;
+        if (disposed) return;
+        const formatted = [data?.city?.toUpperCase(), data?.country_code]
+          .filter(Boolean)
+          .join(", ");
+        location = `LOC: ${formatted || "UNKNOWN"}`;
       })
       .catch(() => {
-        location = "LOC: UNKNOWN";
+        if (!disposed) {
+          location = "LOC: UNKNOWN";
+        }
       });
 
     // Handle Responsive Spacing/Subtlety
     const mediaQuery = window.matchMedia("(max-width: 1400px)");
     const mobileQuery = window.matchMedia("(max-width: 600px)");
+    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    let rafId = 0;
+    let latestX = 0;
+    let latestY = 0;
+    let mouseListenerAttached = false;
+
+    const updateCoords = (e: MouseEvent) => {
+      latestX = e.clientX;
+      latestY = e.clientY;
+      if (rafId) return;
+
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (disposed) return;
+        coords = { x: latestX, y: latestY };
+      });
+    };
+
+    const syncMouseListener = () => {
+      const shouldAttach = hoverQuery.matches && !mobileQuery.matches;
+      if (shouldAttach && !mouseListenerAttached) {
+        window.addEventListener("mousemove", updateCoords, { passive: true });
+        mouseListenerAttached = true;
+      } else if (!shouldAttach && mouseListenerAttached) {
+        window.removeEventListener("mousemove", updateCoords);
+        mouseListenerAttached = false;
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
+    };
 
     const updateResponsive = () => {
       const isTablet = mediaQuery.matches;
@@ -41,15 +94,20 @@
         spacing = 40;
         hudOpacity = 0.6;
       }
+
+      syncMouseListener();
     };
 
     updateResponsive();
     mediaQuery.addEventListener("change", updateResponsive);
     mobileQuery.addEventListener("change", updateResponsive);
+    hoverQuery.addEventListener("change", syncMouseListener);
 
-    // Uptime Timer
+    // Uptime & Clock Timer
     const startTime = Date.now();
-    const timerInterval = setInterval(() => {
+    time = new Date().toLocaleTimeString();
+
+    const tick = () => {
       const diff = Math.floor((Date.now() - startTime) / 1000);
       const h = Math.floor(diff / 3600)
         .toString()
@@ -59,39 +117,51 @@
         .padStart(2, "0");
       const s = (diff % 60).toString().padStart(2, "0");
       uptime = `T+ ${h}:${m}:${s}`;
-    }, 1000);
-
-    // Battery Status
-    if ("getBattery" in navigator) {
-      // @ts-ignore
-      navigator.getBattery().then((batt) => {
-        const updateBattery = () => {
-          const level = Math.floor(batt.level * 100);
-          const status = batt.charging ? "CHG" : "BAT";
-          battery = `PWR: ${level}% [${status}]`;
-        };
-        updateBattery();
-        batt.addEventListener("levelchange", updateBattery);
-        batt.addEventListener("chargingchange", updateBattery);
-      });
-    }
-
-    const timeInterval = setInterval(() => {
       time = new Date().toLocaleTimeString();
-    }, 1000);
-
-    const updateCoords = (e: MouseEvent) => {
-      coords = { x: e.clientX, y: e.clientY };
     };
 
-    window.addEventListener("mousemove", updateCoords);
+    const timerInterval = setInterval(tick, 1000);
+
+    // Battery Status
+    let batteryManager: BatteryManager | null = null;
+    let updateBattery: (() => void) | null = null;
+
+    const nav = navigator as NavigatorWithBattery;
+    if (typeof nav.getBattery === "function") {
+      nav
+        .getBattery()
+        .then((batt) => {
+          if (disposed) return;
+          batteryManager = batt;
+          updateBattery = () => {
+            const level = Math.floor(batt.level * 100);
+            const status = batt.charging ? "CHG" : "BAT";
+            battery = `PWR: ${level}% [${status}]`;
+          };
+          updateBattery();
+          batt.addEventListener("levelchange", updateBattery);
+          batt.addEventListener("chargingchange", updateBattery);
+        })
+        .catch(() => {});
+    }
 
     return () => {
+      disposed = true;
+      controller.abort();
       clearInterval(timerInterval);
-      clearInterval(timeInterval);
       mediaQuery.removeEventListener("change", updateResponsive);
       mobileQuery.removeEventListener("change", updateResponsive);
-      window.removeEventListener("mousemove", updateCoords);
+      hoverQuery.removeEventListener("change", syncMouseListener);
+      if (mouseListenerAttached) {
+        window.removeEventListener("mousemove", updateCoords);
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+      }
+      if (batteryManager && updateBattery) {
+        batteryManager.removeEventListener("levelchange", updateBattery);
+        batteryManager.removeEventListener("chargingchange", updateBattery);
+      }
     };
   });
 </script>

@@ -18,6 +18,39 @@
   let theme = $state<Theme>('auto')
   let systemDark = $state(false)
 
+  const isTheme = (value: unknown): value is Theme =>
+    value === 'auto' || value === 'light' || value === 'dark'
+
+  const readPersistedTheme = (): Theme => {
+    if (typeof document !== 'undefined') {
+      const cookieMatch = document.cookie.match(
+        /(?:^|;\s*)yanren-theme=(auto|light|dark)(?:;|$)/,
+      )?.[1]
+      if (isTheme(cookieMatch)) return cookieMatch
+    }
+
+    try {
+      const stored = localStorage.getItem('yanren-theme')
+      if (isTheme(stored)) return stored
+    } catch {}
+
+    return 'auto'
+  }
+
+  const persistTheme = (nextTheme: Theme) => {
+    try {
+      localStorage.setItem('yanren-theme', nextTheme)
+    } catch {}
+
+    if (typeof window === 'undefined' || typeof document === 'undefined') return
+
+    const host = window.location.hostname
+    const isProdDomain = host === 'imyan.ren' || host.endsWith('.imyan.ren')
+    const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+    const domain = isProdDomain ? '; Domain=.imyan.ren' : ''
+    document.cookie = `yanren-theme=${nextTheme}; Path=/; Max-Age=31536000; SameSite=Lax${domain}${secure}`
+  }
+
   const paint = (mode: Theme, dark: boolean) => {
     const root = document.documentElement
     root.dataset.themeMode = mode
@@ -29,6 +62,9 @@
 
     if (typeof document !== 'undefined') {
       paint(nextTheme, systemDark)
+    }
+    if (typeof window !== 'undefined') {
+      persistTheme(nextTheme)
     }
   }
 
@@ -44,17 +80,29 @@
 
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     systemDark = media.matches
-    theme = 'auto'
-    paint('auto', media.matches)
+    const initialTheme = readPersistedTheme()
+    theme = initialTheme
+    paint(initialTheme, media.matches)
 
     const onSystemChange = () => {
       systemDark = media.matches
       if (theme === 'auto') paint('auto', media.matches)
     }
 
-    media.addEventListener('change', onSystemChange)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== 'yanren-theme') return
+      const nextTheme = isTheme(e.newValue) ? e.newValue : readPersistedTheme()
+      theme = nextTheme
+      paint(nextTheme, media.matches)
+    }
 
-    return () => media.removeEventListener('change', onSystemChange)
+    media.addEventListener('change', onSystemChange)
+    window.addEventListener('storage', onStorage)
+
+    return () => {
+      media.removeEventListener('change', onSystemChange)
+      window.removeEventListener('storage', onStorage)
+    }
   })
 </script>
 

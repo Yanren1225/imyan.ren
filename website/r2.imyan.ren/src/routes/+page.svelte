@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { enhance } from '$app/forms'
-  import { fly } from 'svelte/transition'
+  import { tick } from 'svelte'
+  import { deserialize, enhance } from '$app/forms'
   import {
     Terminal,
     TerminalPrompt,
-    HoverCard,
     TerminalCursor,
     modal,
     toast,
@@ -13,7 +12,6 @@
   import { formatBytes } from '$lib/utils'
   import { env } from '$env/dynamic/public'
   import FileCard from '$lib/components/FileCard.svelte'
-  import type { PageData } from './$types'
 
   let { data } = $props()
   let isDragging = $state(false)
@@ -22,10 +20,12 @@
   let deleteForm: HTMLFormElement
 
   interface UploadingFile {
+    id: string
     key: string
     size: number
     progress: number
     status: 'uploading' | 'done' | 'error'
+    previewUrl?: string
   }
 
   // Simple Set implementation for Svelte 5 reactivity
@@ -54,12 +54,39 @@
   let uploadingFiles = $state<UploadingFile[]>([])
   let deletingFiles = new SvelteSet<string>()
 
+  function createUploadId(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  }
+
   function uploadFile(file: File) {
+    const id = createUploadId()
     const tempKey = file.name
+    const isImage =
+      (file.type.startsWith('image/') && !file.type.includes('svg')) ||
+      /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name)
+    const previewUrl = isImage ? URL.createObjectURL(file) : undefined
+
+    const revokePreview = () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+      }
+    }
+
+    const markError = (message: string) => {
+      revokePreview()
+      uploadingFiles = uploadingFiles.map((f) =>
+        f.id === id ? { ...f, status: 'error', previewUrl: undefined } : f,
+      )
+      toast.error(message)
+    }
+
     // Add to optimistic UI
     uploadingFiles = [
       ...uploadingFiles,
-      { key: tempKey, size: file.size, progress: 0, status: 'uploading' },
+      { id, key: tempKey, size: file.size, progress: 0, status: 'uploading', previewUrl },
     ]
 
     const xhr = new XMLHttpRequest()
@@ -68,34 +95,62 @@
         const percentComplete = (e.loaded / e.total) * 100
         // Update progress
         uploadingFiles = uploadingFiles.map((f) =>
-          f.key === tempKey ? { ...f, progress: percentComplete } : f,
+          f.id === id ? { ...f, progress: percentComplete } : f,
         )
       }
     }
 
     xhr.onload = async () => {
-      if (xhr.status === 200) {
-        uploadingFiles = uploadingFiles.filter((f) => f.key !== tempKey)
-        await invalidateAll()
-        toast.success(`Uploaded ${tempKey}`)
-      } else {
-        uploadingFiles = uploadingFiles.map((f) =>
-          f.key === tempKey ? { ...f, status: 'error' } : f,
-        )
-        toast.error(`Failed to upload ${tempKey}`)
+      if (xhr.status === 401) {
+        revokePreview()
+        uploadingFiles = uploadingFiles.filter((f) => f.id !== id)
+        toast.error('Session expired. Please sign in again.')
+        window.location.reload()
+        return
       }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          const result = deserialize(xhr.responseText)
+          if (result.type === 'success') {
+            revokePreview()
+            uploadingFiles = uploadingFiles.filter((f) => f.id !== id)
+            await invalidateAll()
+            toast.success(`Uploaded ${tempKey}`)
+            return
+          }
+          if (result.type === 'redirect') {
+            revokePreview()
+            uploadingFiles = uploadingFiles.filter((f) => f.id !== id)
+            window.location.href = result.location
+            return
+          }
+          const errMsg =
+            result.type === 'failure' && typeof result.data?.error === 'string'
+              ? result.data.error
+              : result.type === 'error' && typeof result.error?.message === 'string'
+                ? result.error.message
+                : `Failed to upload ${tempKey}`
+          markError(errMsg)
+          return
+        } catch {
+          markError(`Failed to upload ${tempKey}`)
+          return
+        }
+      }
+
+      markError(`Failed to upload ${tempKey} (${xhr.status})`)
     }
 
     xhr.onerror = () => {
-      uploadingFiles = uploadingFiles.map((f) =>
-        f.key === tempKey ? { ...f, status: 'error' } : f,
-      )
-      toast.error(`Error uploading ${tempKey}`)
+      markError(`Error uploading ${tempKey}`)
     }
 
     const formData = new FormData()
     formData.append('file', file) // Matches the name='file' in the original form
     xhr.open('POST', '?/upload')
+    xhr.setRequestHeader('Accept', 'application/json')
+    xhr.setRequestHeader('x-sveltekit-action', 'true')
     xhr.send(formData)
   }
 
@@ -126,17 +181,21 @@
 
     if (isConfirmed) {
       fileToDelete = key
-      setTimeout(() => {
-        deleteForm.requestSubmit()
-      }, 0)
+      await tick()
+      deleteForm.requestSubmit()
     }
   }
 
-  function copyUrl(key: string) {
+  async function copyUrl(key: string) {
     const domain = env.PUBLIC_ASSETS_DOMAIN || 'assets.imyan.ren'
-    const url = `https://${domain}/${key}`
-    navigator.clipboard.writeText(url)
-    toast.success('Copied URL to clipboard')
+    const encodedKey = key.split('/').map(encodeURIComponent).join('/')
+    const url = `https://${domain}/${encodedKey}`
+    try {
+      await navigator.clipboard.writeText(url)
+      toast.success('Copied URL to clipboard')
+    } catch {
+      toast.error('Failed to copy URL to clipboard')
+    }
   }
 </script>
 
@@ -146,11 +205,18 @@
       <TerminalPrompt hostname="root@r2.imyan.ren:~$"
         >list bucket --name "{data.bucketName}"</TerminalPrompt
       >
-      <div class="command-output">
-        Found {data.files.length} files. Total size: {formatBytes(
-          data.files.reduce((acc, file) => acc + (file.size || 0), 0),
-        )}
-      </div>
+      {#if data.error}
+        <div class="command-output error">{data.error}</div>
+      {:else}
+        <div class="command-output">
+          Found {data.files.length} files. Total size: {formatBytes(
+            data.files.reduce((acc, file) => acc + (file.size || 0), 0),
+          )}
+          {#if data.truncated}
+            <span class="truncated-notice">(list truncated at {data.files.length} objects)</span>
+          {/if}
+        </div>
+      {/if}
 
       <div class="mt-4">
         <TerminalPrompt hostname="root@r2.imyan.ren:~$">
@@ -215,7 +281,7 @@
 
   <div class="file-grid">
     <!-- Uploading Files -->
-    {#each uploadingFiles as file (file.key)}
+    {#each uploadingFiles as file (file.id)}
       <FileCard {file} isUploading={true} progress={file.progress} />
     {/each}
 
@@ -230,7 +296,11 @@
     {/each}
   </div>
 
-  {#if data.files.length === 0}
+  {#if data.error}
+    <div class="error-state" role="alert">
+      <p>{data.error}</p>
+    </div>
+  {:else if data.files.length === 0}
     <div class="empty-state">
       <p>No files in bucket</p>
     </div>
@@ -240,11 +310,31 @@
     action="?/delete"
     method="POST"
     use:enhance={() => {
-      deletingFiles.add(fileToDelete)
-      return async ({ update }) => {
-        await update()
-        deletingFiles.delete(fileToDelete)
-        toast.success(`Deleted ${fileToDelete}`)
+      const targetKey = fileToDelete
+      deletingFiles.add(targetKey)
+      return async ({ result, update }) => {
+        try {
+          if (result.type === 'success') {
+            await update()
+            toast.success(`Deleted ${targetKey}`)
+          } else if (result.type === 'failure') {
+            await update()
+            const errMsg =
+              typeof result.data?.error === 'string'
+                ? result.data.error
+                : `Failed to delete ${targetKey}`
+            toast.error(errMsg)
+          } else if (result.type === 'error') {
+            toast.error(result.error?.message || `Failed to delete ${targetKey}`)
+          } else if (result.type === 'redirect') {
+            await update()
+          } else {
+            toast.error('Session expired. Please sign in again.')
+            window.location.reload()
+          }
+        } finally {
+          deletingFiles.delete(targetKey)
+        }
       }
     }}
     bind:this={deleteForm}
@@ -269,6 +359,17 @@
     opacity: 0.7;
     padding-left: 20px;
     margin-top: 5px;
+  }
+
+  .command-output.error {
+    color: #ef4444;
+    opacity: 1;
+  }
+
+  .truncated-notice {
+    opacity: 0.75;
+    font-size: 0.85em;
+    margin-left: 6px;
   }
 
   .upload-area {
@@ -347,5 +448,14 @@
     background: var(--c-bg-soft);
     border-radius: 12px;
     border: 1px dashed rgb(255 255 255 / 0.1);
+  }
+
+  .error-state {
+    padding: 32px;
+    text-align: center;
+    color: #ef4444;
+    background: rgb(239 68 68 / 0.08);
+    border-radius: 12px;
+    border: 1px dashed rgb(239 68 68 / 0.35);
   }
 </style>

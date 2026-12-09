@@ -7,14 +7,22 @@
 
   let props: IFriendItem = $props()
 
-  const handleError = (e: Event) => {
-    if (e.target instanceof HTMLImageElement) {
-      const newAvatar = createAvatar(pixelArt, {
-        seed: props.name,
-        scale: 85,
-      })
-      e.target.src = newAvatar.toDataUri()
-    }
+  let hasErrored = $state(false)
+
+  const fallbackAvatar = $derived(
+    createAvatar(pixelArt, {
+      seed: props.name,
+      scale: 85,
+    }).toDataUri(),
+  )
+
+  const avatarSrc = $derived(
+    !props.avatar?.trim() || hasErrored ? fallbackAvatar : props.avatar,
+  )
+
+  const handleError = () => {
+    if (hasErrored) return
+    hasErrored = true
   }
 </script>
 
@@ -27,7 +35,7 @@
   class="friend-item"
 >
   <ImageWithPlaceholder
-    src={props.avatar ?? ''}
+    src={avatarSrc}
     alt={props.name}
     size={50}
     onerror={handleError}

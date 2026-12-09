@@ -1,31 +1,15 @@
 <script lang="ts">
   import { Terminal, TerminalPrompt } from '@yanren/common'
-  import QRCode from 'qrcode'
   import { i18n } from '$lib/i18n'
 
   type Payment = {
     id: 'alipay' | 'wechat' | 'qq'
     icon: string
     link: string
+    qrDataUrl: string
   }
 
-  const payments: Payment[] = [
-    {
-      id: 'alipay',
-      icon: 'i-ri-alipay-fill',
-      link: 'https://qr.alipay.com/fkx17810vgkiizqwtcqebfc',
-    },
-    {
-      id: 'wechat',
-      icon: 'i-ri-wechat-fill',
-      link: 'wxp://f2f0tkJn97xBE_AALRqk5GQGYH5cu7L9keLG',
-    },
-    {
-      id: 'qq',
-      icon: 'i-ri-qq-fill',
-      link: 'https://i.qianbao.qq.com/wallet/sqrcode.htm?m=tenpay&f=wallet&a=1&ac=F18F01A9E9104C71F8C43BE384C96F6213F4F51B993ACEA8806A94F08944E1C9&u=2323355219&n=%E6%B1%9D%E5%8D%97%E4%BA%AC',
-    },
-  ]
+  let { payments }: { payments: Payment[] } = $props()
 
   let activePayment = $state<Payment['id']>('alipay')
   let qrVisible = $state(false)
@@ -43,23 +27,12 @@
         ? `alipays://platformapi/startapp?appId=10000007&qrcode=${encodeURIComponent(payment.link)}`
         : payment.link
 
-    window.open(link, '_blank', 'noopener,noreferrer')
-  }
+    if (link.startsWith('alipays://')) {
+      window.location.href = link
+      return
+    }
 
-  const qrcode = (node: HTMLImageElement, text: string) => {
-    QRCode.toDataURL(text, {
-      width: 480,
-      margin: 0,
-      color: { dark: '#080b0a', light: '#ffffff' },
-    })
-      .then((url) => {
-        const show = () => node.classList.add('is-ready')
-        node.addEventListener('load', show, { once: true })
-        node.addEventListener('error', show, { once: true })
-        node.src = url
-        if (node.complete) show()
-      })
-      .catch((error) => console.error(error))
+    window.open(link, '_blank', 'noopener,noreferrer')
   }
 </script>
 
@@ -89,32 +62,36 @@
           </button>
 
           <div class="payment-details">
-            <button class="open-app-btn" type="button" onclick={() => handlePay(item)}>
-              <span class="{item.icon}" aria-hidden="true"></span>
-              {i18n.t.openApp.replace('{payment}', getPaymentName(item.id))}
-              <span aria-hidden="true">↗</span>
-            </button>
+            {#if item.id !== 'wechat'}
+              <button class="open-app-btn" type="button" onclick={() => handlePay(item)}>
+                <span class="{item.icon}" aria-hidden="true"></span>
+                {i18n.t.openApp.replace('{payment}', getPaymentName(item.id))}
+                <span aria-hidden="true">↗</span>
+              </button>
 
-            <button
-              class="qr-toggle"
-              type="button"
-              aria-expanded={qrVisible}
-              onclick={() => (qrVisible = !qrVisible)}
-            >
-              {i18n.t.useQrCode}
-              <span aria-hidden="true">{qrVisible ? '−' : '+'}</span>
-            </button>
+              <button
+                class="qr-toggle"
+                type="button"
+                aria-expanded={qrVisible}
+                onclick={() => (qrVisible = !qrVisible)}
+              >
+                {i18n.t.useQrCode}
+                <span aria-hidden="true">{qrVisible ? '−' : '+'}</span>
+              </button>
+            {/if}
 
-            <div class="qr-content" class:qr-visible={qrVisible}>
+            <div class="qr-content" class:qr-visible={qrVisible || item.id === 'wechat'}>
               <div class="qr-frame">
                 <span class="corner corner-tl"></span>
                 <span class="corner corner-tr"></span>
                 <span class="corner corner-bl"></span>
                 <span class="corner corner-br"></span>
                 <img
-                  use:qrcode={item.link}
+                  src={item.qrDataUrl}
                   alt={i18n.t.qrAlt.replace('{payment}', getPaymentName(item.id))}
-                  class="qrcode-image"
+                  class="qrcode-image is-ready"
+                  width="220"
+                  height="220"
                 />
               </div>
               <p class="instruction">{i18n.t.scanQrCode}</p>
@@ -416,6 +393,10 @@
 
     .qr-content.qr-visible {
       display: flex;
+    }
+
+    .payment-item.wechat .qr-content {
+      padding-top: 0.5rem;
     }
 
     .qr-frame {

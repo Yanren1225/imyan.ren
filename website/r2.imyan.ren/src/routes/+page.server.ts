@@ -1,5 +1,5 @@
 import { clearOAuthSession } from '@yanren/auth'
-import { r2, BUCKET_NAME, ENDPOINT } from '$lib/server/r2'
+import { getR2Config } from '$lib/server/r2'
 import { fail, redirect } from '@sveltejs/kit'
 import type { PageServerLoad, Actions } from './$types'
 import { XMLParser } from 'fast-xml-parser'
@@ -97,28 +97,63 @@ const isBlockedMime = (mime: string): boolean => {
   )
 }
 
+const MAX_PAGES = 10
+
 export const load: PageServerLoad = async ({ depends }) => {
   depends('r2:files')
 
   const bucketName = env.R2_BUCKET_NAME || 'R2 Storage'
 
   try {
-    // ListObjectsV2 URL
-    const url = `${ENDPOINT}/${BUCKET_NAME}?list-type=2`
+    const { r2, bucketName: configuredBucket, endpoint } = getR2Config()
+    const filesData: any[] = []
+    let continuationToken: string | undefined
+    let truncated = false
+    let page = 0
 
-    // Sign and fetch using aws4fetch
-    const response = await r2.fetch(url)
+    while (page < MAX_PAGES) {
+      page++
+      const params = new URLSearchParams({ 'list-type': '2' })
+      if (continuationToken) {
+        params.set('continuation-token', continuationToken)
+      }
 
-    if (!response.ok) {
-      throw new Error(`S3 list failed: ${response.status} ${response.statusText}`)
+      const url = `${endpoint}/${configuredBucket}?${params.toString()}`
+      const response = await r2.fetch(url)
+
+      if (!response.ok) {
+        throw new Error(`S3 list failed: ${response.status} ${response.statusText}`)
+      }
+
+      const xml = await response.text()
+      const result = parser.parse(xml)
+      const listResult = result.ListBucketResult
+
+      // Handle empty bucket case where Contents is undefined
+      const contents = listResult?.Contents
+      if (contents) {
+        const pageItems = Array.isArray(contents) ? contents : [contents]
+        filesData.push(...pageItems)
+      }
+
+      const isTruncated = listResult?.IsTruncated === true || listResult?.IsTruncated === 'true'
+      const nextToken =
+        typeof listResult?.NextContinuationToken === 'string'
+          ? listResult.NextContinuationToken
+          : undefined
+
+      if (!isTruncated || !nextToken) {
+        truncated = isTruncated && !nextToken
+        break
+      }
+
+      if (page >= MAX_PAGES) {
+        truncated = true
+        break
+      }
+
+      continuationToken = nextToken
     }
-
-    const xml = await response.text()
-    const result = parser.parse(xml)
-
-    // Handle empty bucket case where Contents is undefined
-    const contents = result.ListBucketResult?.Contents
-    const filesData = contents ? (Array.isArray(contents) ? contents : [contents]) : []
 
     const files = filesData
       .map((file: any) => ({
@@ -133,13 +168,15 @@ export const load: PageServerLoad = async ({ depends }) => {
 
     return {
       files,
-      bucketName,
+      bucketName: configuredBucket,
+      truncated,
     }
   } catch (error) {
     console.error('Failed to list files:', error)
     return {
       files: [],
       bucketName,
+      truncated: false,
       error: 'Failed to fetch files',
     }
   }
@@ -181,6 +218,8 @@ export const actions = {
       : 'application/octet-stream'
 
     try {
+      const { r2, bucketName, endpoint } = getR2Config()
+
       // Calculate hash
       const buffer = await file.arrayBuffer()
       const hashBuffer = await crypto.subtle.digest('SHA-256', buffer)
@@ -198,7 +237,7 @@ export const actions = {
 
       // Upload using aws4fetch
       // Note: R2/S3 usually requires the key to be path-encoded
-      const url = `${ENDPOINT}/${BUCKET_NAME}/${encodeKey(key)}`
+      const url = `${endpoint}/${bucketName}/${encodeKey(key)}`
 
       const response = await r2.fetch(url, {
         method: 'PUT',
@@ -233,7 +272,8 @@ export const actions = {
     }
 
     try {
-      const url = `${ENDPOINT}/${BUCKET_NAME}/${encodeKey(rawKey)}`
+      const { r2, bucketName, endpoint } = getR2Config()
+      const url = `${endpoint}/${bucketName}/${encodeKey(rawKey)}`
 
       const response = await r2.fetch(url, {
         method: 'DELETE'

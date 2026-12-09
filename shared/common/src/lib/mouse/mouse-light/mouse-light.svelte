@@ -1,8 +1,10 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
+
   interface Props {
     as?: string
     class?: string
-    children?: import('svelte').Snippet
+    children?: Snippet
     [key: string]: any
   }
 
@@ -13,13 +15,48 @@
     ...others
   }: Props = $props()
 
+  let rafId = 0
+  let latestTarget: HTMLElement | null = null
+  let latestX = 0
+  let latestY = 0
+
+  $effect(() => {
+    return () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      latestTarget = null
+    }
+  })
+
   const onMouseMove = (e: MouseEvent) => {
-    const element = e.currentTarget as HTMLElement
-    const rect = element.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    element.style.setProperty('--mouse-x', `${x}px`)
-    element.style.setProperty('--mouse-y', `${y}px`)
+    latestTarget = e.currentTarget as HTMLElement
+    latestX = e.clientX
+    latestY = e.clientY
+
+    if (rafId) return
+
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      if (!latestTarget) return
+
+      const rect = latestTarget.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+
+      const x = latestX - rect.left
+      const y = latestY - rect.top
+      latestTarget.style.setProperty('--mouse-x', `${x}px`)
+      latestTarget.style.setProperty('--mouse-y', `${y}px`)
+    })
+  }
+
+  const onMouseLeave = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+    latestTarget = null
   }
 </script>
 
@@ -27,6 +64,7 @@
   this={tag}
   class="mouse-light {className || ''}"
   onmousemove={onMouseMove}
+  onmouseleave={onMouseLeave}
   {...others}
 >
   <div class="light-effect"></div>

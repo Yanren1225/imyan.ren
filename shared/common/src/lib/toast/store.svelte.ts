@@ -7,11 +7,18 @@ export interface Toast {
   duration: number
 }
 
+function generateToastId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
+  )
+}
+
 function createToastStore() {
   let toasts = $state<Toast[]>([])
 
   function add(message: string, type: ToastType = 'info', duration: number = 3000) {
-    const id = Math.random().toString(36).substring(2, 9)
+    const id = generateToastId()
     const toast: Toast = { id, message, type, duration }
     toasts = [...toasts, toast]
     return id

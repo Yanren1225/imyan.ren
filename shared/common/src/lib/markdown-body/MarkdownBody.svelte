@@ -105,6 +105,22 @@
     padding-left: 2em;
   }
 
+  .markdown-body :global(ul) {
+    list-style-type: disc;
+  }
+
+  .markdown-body :global(ol) {
+    list-style-type: decimal;
+  }
+
+  .markdown-body :global(ul ul) {
+    list-style-type: circle;
+  }
+
+  .markdown-body :global(ul ul ul) {
+    list-style-type: square;
+  }
+
   .markdown-body :global(li) {
     margin-bottom: 0.25em;
   }

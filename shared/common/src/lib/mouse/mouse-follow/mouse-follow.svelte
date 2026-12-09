@@ -1,30 +1,77 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
+
   interface Props {
-    children?: import('svelte').Snippet
+    children?: Snippet
     intensity?: number
   }
 
   let { children, intensity = 3 }: Props = $props()
 
-  let wrapperRef: HTMLDivElement
+  let wrapperRef: HTMLDivElement | undefined = $state()
+  let rafId = 0
+  let latestX = 0
+  let latestY = 0
+  let skipMotion = false
+
+  $effect(() => {
+    if (typeof window === 'undefined') return
+
+    const media = window.matchMedia(
+      '(hover: none), (prefers-reduced-motion: reduce)',
+    )
+    const update = () => {
+      skipMotion = media.matches
+      if (skipMotion && wrapperRef) {
+        wrapperRef.style.transform = ''
+      }
+    }
+
+    update()
+    media.addEventListener('change', update)
+
+    return () => {
+      media.removeEventListener('change', update)
+      if (rafId) {
+        cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+    }
+  })
 
   const handleMouseMove = (e: MouseEvent) => {
-    if (!wrapperRef) return
+    if (!wrapperRef || skipMotion) return
 
-    const rect = wrapperRef.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
+    latestX = e.clientX
+    latestY = e.clientY
 
-    const centerX = rect.width / 2
-    const centerY = rect.height / 2
+    if (rafId) return
 
-    const moveX = ((x - centerX) / centerX) * intensity
-    const moveY = ((y - centerY) / centerY) * intensity
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      if (!wrapperRef || skipMotion) return
 
-    wrapperRef.style.transform = `translate(${moveX}px, ${moveY}px)`
+      const rect = wrapperRef.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+
+      const x = latestX - rect.left
+      const y = latestY - rect.top
+
+      const centerX = rect.width / 2
+      const centerY = rect.height / 2
+
+      const moveX = ((x - centerX) / centerX) * intensity
+      const moveY = ((y - centerY) / centerY) * intensity
+
+      wrapperRef.style.transform = `translate(${moveX}px, ${moveY}px)`
+    })
   }
 
   const handleMouseLeave = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
     if (!wrapperRef) return
     wrapperRef.style.transform = ''
   }

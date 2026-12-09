@@ -1,6 +1,6 @@
 <script lang="ts">
-  import 'virtual:uno.css'
   import '../app.css'
+  import 'virtual:uno.css'
   import { GeekCursor, Footer, LanguageSwitcher, SiteHead } from '@yanren/common'
   import { i18n, type Locale } from '$lib/i18n'
   import favicon from '$lib/assets/favicon.svg'

@@ -1,7 +1,10 @@
 <script lang="ts">
+  import type { PageData } from './$types'
   import { LanguageSwitcher } from '@yanren/common'
   import Payments from '$lib/components/Payments.svelte'
   import { i18n, type Locale } from '$lib/i18n'
+
+  let { data }: { data: PageData } = $props()
 
   const languages: { text: string; locale: Locale }[] = [
     { text: 'en_US', locale: 'en' },
@@ -24,7 +27,7 @@
     <p class="sub-text">{i18n.t.subText}</p>
   </div>
 
-  <Payments />
+  <Payments payments={data.payments} />
 </div>
 
 <style>

@@ -62,7 +62,7 @@
 
 ## 二、P1 — 核心功能 Bug 与运行时缺陷
 
-- [ ] **6. Cloudflare Pages/Workers 下模块顶层读取 `$env/dynamic/private`**
+- [x] **6. Cloudflare Pages/Workers 下模块顶层读取 `$env/dynamic/private`**
   - **位置**：
     - `website/auth.imyan.ren/src/auth.ts:15-25`
     - `website/r2.imyan.ren/src/hooks.server.ts:6-25`
@@ -70,19 +70,19 @@
   - **问题**：Cloudflare 运行时绑定在请求进入时注入 `$env/dynamic/private`，模块顶层求值并实例化客户端存在冷启动/构建阶段报错风险；`r2.ts` 也漏检了 `R2_BUCKET_NAME`。
   - **建议修复**：改为惰性/按请求读取环境变量（`SvelteKitAuth(async (event) => ...)`、`getR2Config()`），并补全 `R2_BUCKET_NAME` 校验。
 
-- [ ] **7. `shared/config/unocss.ts`：`presetIcons` 锁死 `24px` + `presetMini` 缺工具类**
+- [x] **7. `shared/config/unocss.ts`：`presetIcons` 锁死 `24px` + `presetMini` 缺工具类**
   - **位置**：`shared/config/unocss.ts:12-27`
   - **问题**：
     - `presetIcons.extraProperties` 写死 `width: "24px"; height: "24px"`，导致全站图标上的 `text-lg`/`text-xl`/`text-2xl`/`text-3xl` 全部失效。
     - `presetMini` 不支持 `backdrop-blur` 等工具类，`website/auth.imyan.ren/src/routes/+page.svelte:18` 的毛玻璃类未生成任何 CSS。
   - **建议修复**：将 `presetMini` 替换为 `presetWind3`，移除 `width`/`height` 硬编码（使用 `1.2em` 默认缩放）。
 
-- [ ] **8. `ThemeSwitcher` 不持久化且挂载时强行重置为 `auto`**
+- [x] **8. `ThemeSwitcher` 不持久化且挂载时强行重置为 `auto`**
   - **位置**：`shared/common/src/lib/theme-switcher/ThemeSwitcher.svelte:42-58`、各站点 `website/*/src/app.html:5-13`
   - **问题**：`$effect` 固定执行 `theme = 'auto'; paint('auto', media.matches)`，未读写 `localStorage`，刷新或重新挂载即丢失用户选择。
   - **建议修复**：使用 `localStorage` 持久化主题模式（加 `try/catch`），并在各站点 `app.html` 首屏脚本与 `ThemeSwitcher` 初始化时同步读取。
 
-- [ ] **9. `base.css` 全局 `* { list-style: none }` 清除所有 Markdown 列表符号**
+- [x] **9. `base.css` 全局 `* { list-style: none }` 清除所有 Markdown 列表符号**
   - **位置**：
     - `shared/common/src/styles/base.css:19-23, 48-56`
     - `shared/common/src/lib/markdown-body/MarkdownBody.svelte:101-114`
@@ -93,7 +93,7 @@
     - `.app-layout` 中列未使用 `minmax(0, ...)`，宽代码块/表格可能撑破网格产生横向滚动；各站点 `app.css` 与 `virtual:uno.css` 导入顺序不统一。
   - **建议修复**：在 `MarkdownBody` 显式恢复 `ul { list-style-type: disc }` / `ol { list-style-type: decimal }`，`note.imyan.ren` 统一复用 `MarkdownBody`；`.app-layout` 中列改为 `minmax(0, min(...))` 并补上 `box-sizing: border-box`；统一先引 `app.css` 再引 `virtual:uno.css`。
 
-- [ ] **10. `r2.imyan.ren` 列表分页、上传与删除多处 Bug**
+- [x] **10. `r2.imyan.ren` 列表分页、上传与删除多处 Bug**
   - **位置**：
     - `website/r2.imyan.ren/src/routes/+page.server.ts:63-100`
     - `website/r2.imyan.ren/src/routes/+page.svelte:57-140, 218, 233-254`
@@ -107,7 +107,7 @@
     - 未登录时 `POST ?/upload` 被 `hooks.server.ts` 302 跳转至 `auth.imyan.ren`，导致 XHR 会话过期报跨域错误；`formatBytes` 对负数或 `NaN` 未做保护。
   - **建议修复**：支持分页加载或循环拉取并展示 `data.error`；为上传项生成唯一 `id`；上传中禁用远端图片预览（或用 `URL.createObjectURL` 并在结束时 revoke）；对 `key` 做分段 `encodeURIComponent`；捕获当前删除 key 并依据 `result.type === 'success'` 决定 toast；在 `oauth-client.ts` 中对非导航请求返回 `401` 而非 `302`。
 
-- [ ] **11. `imyan.ren`：`ImageWithPlaceholder` 缓存图片永久遮挡 & `waline.svelte` 缺陷**
+- [x] **11. `imyan.ren`：`ImageWithPlaceholder` 缓存图片永久遮挡 & `waline.svelte` 缺陷**
   - **位置**：
     - `website/imyan.ren/src/lib/components/image-with-placeholder/image-with-placeholder.svelte:24-51`
     - `website/imyan.ren/src/routes/friend/components/friend-item.svelte:10-34`
@@ -118,12 +118,12 @@
     - `waline.svelte` 未解构 `dark` prop（`comment/+page.svelte` 传入的 `dark={true}` 泄露到 DOM 属性，内部仍写死 `dark: 'auto'` 无法跟随 `ThemeSwitcher`）；用 `Math.random()` 生成 `elementId` 导致 SSR 水合不一致；切换语言时销毁重建实例而非 `instance.update({ lang })`，丢失草稿且泄漏 SolidJS root。
   - **建议修复**：在 `$effect` 中检查 `imgEl?.complete`；`friend-item.svelte` 无头像时直接生成 DiceBear URI；`waline.svelte` 使用 `$props.id()`、配置 `dark: "html[data-theme='dark']"`、通过单独 `$effect` 调用 `instance.update({ lang })` 并加 `try/catch`。
 
-- [ ] **12. `pay.imyan.ren`：移动端微信 `wxp://` 唤起失效**
+- [x] **12. `pay.imyan.ren`：移动端微信 `wxp://` 唤起失效**
   - **位置**：`website/pay.imyan.ren/src/lib/components/Payments.svelte:19-22, 40-63, 92-96`
   - **问题**：`wxp://` 不是移动端浏览器可拉起微信的 URL Scheme，点击会失败；`alipays://` 用 `window.open` 易留空白标签页或被拦截；`qrcode` action 缺少清理逻辑与失败兜底。
   - **建议修复**：微信在移动端直接展示可保存二维码并提示微信扫一扫；`alipays://` 改用 `window.location.href`；建议构建时预生成静态 QR SVG/DataURL，彻底移除客户端 `qrcode` 依赖并支持无 JS 降级。
 
-- [ ] **13. `@yanren/common` 组件生命周期与内存泄漏**
+- [x] **13. `@yanren/common` 组件生命周期与内存泄漏**
   - **位置**：
     - `shared/common/src/lib/modal/store.ts:6, 20-68` & `ModalContainer.svelte:6-17` & `Modal.svelte:29-57`
     - `shared/common/src/lib/geek-decorations/GeekDecorations.svelte:4, 17-25, 65-95`

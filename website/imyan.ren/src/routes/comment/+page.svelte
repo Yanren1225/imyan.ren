@@ -6,5 +6,4 @@
   class="my-12"
   serverURL="https://comment.imyan.ren/"
   path="imyan.ren"
-  dark={true}
 />

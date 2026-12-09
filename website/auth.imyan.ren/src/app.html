@@ -4,11 +4,21 @@
     <meta charset="utf-8" />
     <script>
       ;(() => {
+        const readTheme = () => {
+          const m = document.cookie.match(/(?:^|;\s*)yanren-theme=(auto|light|dark)(?:;|$)/)
+          if (m) return m[1]
+          try {
+            const stored = localStorage.getItem('yanren-theme')
+            if (stored === 'auto' || stored === 'light' || stored === 'dark') return stored
+          } catch {}
+          return 'auto'
+        }
+        const mode = readTheme()
         const dark =
           window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
         const root = document.documentElement
-        root.dataset.themeMode = 'auto'
-        root.dataset.theme = dark ? 'dark' : 'light'
+        root.dataset.themeMode = mode
+        root.dataset.theme = mode === 'auto' ? (dark ? 'dark' : 'light') : mode
       })()
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

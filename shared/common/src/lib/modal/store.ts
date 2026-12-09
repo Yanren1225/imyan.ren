@@ -3,7 +3,6 @@ import { writable } from 'svelte/store'
 export interface ModalOptions {
   title?: string
   content?: string
-  html?: string
   confirmText?: string
   cancelText?: string
   type?: 'info' | 'warning' | 'error'
@@ -17,12 +16,27 @@ interface ModalInstance extends ModalOptions {
   resolve?: (value: boolean) => void
 }
 
+function generateModalId(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`
+  )
+}
+
 function createModalStore() {
   const { subscribe, update } = writable<ModalInstance[]>([])
 
   function open(options: ModalOptions) {
-    const id = Math.random().toString(36).substring(2, 9)
-    const instance: ModalInstance = { ...options, id, isOpen: true }
+    const id = generateModalId()
+    const instance: ModalInstance = {
+      ...options,
+      id,
+      isOpen: true,
+      onCancel: () => {
+        options.onCancel?.()
+        close(id)
+      },
+    }
     update((modals) => [...modals, instance])
 
     return {
@@ -31,25 +45,47 @@ function createModalStore() {
   }
 
   function close(id: string) {
-    update((modals) => modals.filter((m) => m.id !== id))
+    let closedModal: ModalInstance | undefined
+    update((modals) => {
+      closedModal = modals.find((m) => m.id === id)
+      return modals.filter((m) => m.id !== id)
+    })
+    closedModal?.resolve?.(false)
   }
 
   function confirm(options: ModalOptions): Promise<boolean> {
     return new Promise((resolve) => {
-      const id = Math.random().toString(36).substring(2, 9)
+      const id = generateModalId()
+      let settled = false
+      let submitting = false
+
+      const settle = (value: boolean) => {
+        if (settled) return
+        settled = true
+        resolve(value)
+      }
+
       const instance: ModalInstance = {
         ...options,
         id,
         isOpen: true,
-        resolve,
+        resolve: settle,
         onConfirm: async () => {
-          if (options.onConfirm) await options.onConfirm()
-          resolve(true)
-          close(id)
+          if (submitting || settled) return
+          submitting = true
+          let confirmed = false
+          try {
+            await options.onConfirm?.()
+            confirmed = true
+          } finally {
+            settle(confirmed)
+            close(id)
+          }
         },
         onCancel: () => {
-          if (options.onCancel) options.onCancel()
-          resolve(false)
+          if (settled) return
+          options.onCancel?.()
+          settle(false)
           close(id)
         },
       }

@@ -55,6 +55,8 @@
   let lastTarget: EventTarget | null = null
   let hideTarget: StyledElement | null = null
   let hoverFrame = 0
+  let textCheckFrame = 0
+  let pendingTextCheck: { target: Element; x: number; y: number } | null = null
   let pointerWorking = false
 
   // 圆点精确跟随；描边拖尾更紧一些，hover 时不至于“追不上”
@@ -156,11 +158,21 @@
     return select !== 'none'
   }
 
+  const cancelTextCheck = () => {
+    if (textCheckFrame) {
+      cancelAnimationFrame(textCheckFrame)
+      textCheckFrame = 0
+    }
+    pendingTextCheck = null
+  }
+
   const updatePointerState = (
     target: EventTarget | null,
     x: number,
     y: number,
   ) => {
+    cancelTextCheck()
+
     if (!(target instanceof Element)) {
       hovering = false
       blocked = false
@@ -246,6 +258,43 @@
     })
   }
 
+  const scheduleTextCheck = (
+    target: EventTarget | null,
+    x: number,
+    y: number,
+  ) => {
+    if (
+      !(target instanceof Element) ||
+      hovering ||
+      blocked ||
+      usingNative ||
+      isTextControl(target)
+    ) {
+      return
+    }
+
+    pendingTextCheck = { target, x, y }
+    if (textCheckFrame) return
+
+    textCheckFrame = requestAnimationFrame(() => {
+      textCheckFrame = 0
+      const next = pendingTextCheck
+      pendingTextCheck = null
+      if (!next || !visible || next.target !== lastTarget) return
+
+      const computed = getComputedStyle(next.target).cursor
+      const isText = computed === 'text' || isSelectableTextAt(next.x, next.y)
+      if (textMode !== isText) {
+        textMode = isText
+        if (!isText && (computed === 'auto' || computed === 'default')) {
+          hideNativeOn(next.target)
+        } else if (isText && computed !== 'text') {
+          clearHideNative()
+        }
+      }
+    })
+  }
+
   const handleMove = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
       visible = false
@@ -262,13 +311,21 @@
     if (event.target !== lastTarget) {
       lastTarget = event.target
       updatePointerState(event.target, event.clientX, event.clientY)
+    } else {
+      scheduleTextCheck(event.target, event.clientX, event.clientY)
     }
   }
 
   const handleOver = (event: PointerEvent) => {
-    if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
-      showAt(event.clientX, event.clientY, !visible || reducedMotion)
+    if (
+      event instanceof PointerEvent &&
+      event.pointerType !== 'mouse' &&
+      event.pointerType !== 'pen'
+    ) {
+      return
     }
+
+    showAt(event.clientX, event.clientY, !visible || reducedMotion)
 
     lastTarget = event.target
     updatePointerState(event.target, event.clientX, event.clientY)
@@ -283,6 +340,8 @@
     if (event.target !== lastTarget) {
       lastTarget = event.target
       updatePointerState(event.target, event.clientX, event.clientY)
+    } else {
+      scheduleTextCheck(event.target, event.clientX, event.clientY)
     }
   }
 
@@ -292,6 +351,14 @@
   }
 
   const handleDown = (event: MouseEvent | PointerEvent) => {
+    if (
+      event instanceof PointerEvent &&
+      event.pointerType !== 'mouse' &&
+      event.pointerType !== 'pen'
+    ) {
+      return
+    }
+
     pressing = true
     lastTarget = event.target
     updatePointerState(event.target, event.clientX, event.clientY)
@@ -321,6 +388,7 @@
       cancelAnimationFrame(hoverFrame)
       hoverFrame = 0
     }
+    cancelTextCheck()
   }
 
   const handleVisibilityChange = () => {
@@ -340,6 +408,7 @@
     return () => {
       media.removeEventListener('change', onChange)
       if (hoverFrame) cancelAnimationFrame(hoverFrame)
+      cancelTextCheck()
       clearHideNative()
     }
   })
@@ -362,7 +431,7 @@
 <svelte:document onmouseleave={hide} onvisibilitychange={handleVisibilityChange} />
 
 <svelte:head>
-  {#if visible}
+  {#if visible && !usingNative}
     <style>
       @media (hover: hover) and (pointer: fine) {
         html,

@@ -3,23 +3,25 @@ import { env } from '$env/dynamic/private'
 import { dev } from '$app/environment'
 import type { Handle } from '@sveltejs/kit'
 
-const sessionSecret = env.SESSION_SECRET || env.AUTH_SECRET
+export const handle: Handle = createOAuthClientHandle(() => {
+  const sessionSecret = env.SESSION_SECRET || env.AUTH_SECRET
 
-if (!sessionSecret || !env.OAUTH_CLIENT_ID) {
-  throw new Error(
-    'OAuth environment variables are not configured. Required: OAUTH_CLIENT_ID and SESSION_SECRET',
-  )
-}
+  if (!sessionSecret || !env.OAUTH_CLIENT_ID) {
+    throw new Error(
+      'OAuth environment variables are not configured. Required: OAUTH_CLIENT_ID and SESSION_SECRET',
+    )
+  }
 
-const allowedEmails = env.ALLOWED_EMAILS
-  ? env.ALLOWED_EMAILS.split(',').map((email) => email.trim()).filter(Boolean)
-  : []
+  const allowedEmails = env.ALLOWED_EMAILS
+    ? env.ALLOWED_EMAILS.split(',').map((email) => email.trim()).filter(Boolean)
+    : []
 
-export const handle: Handle = createOAuthClientHandle({
-  issuer: env.OAUTH_ISSUER || 'https://auth.imyan.ren',
-  clientId: env.OAUTH_CLIENT_ID,
-  clientSecret: env.OAUTH_CLIENT_SECRET || undefined,
-  sessionSecret,
-  allowedEmails,
-  dev,
+  return {
+    issuer: env.OAUTH_ISSUER || 'https://auth.imyan.ren',
+    clientId: env.OAUTH_CLIENT_ID,
+    clientSecret: env.OAUTH_CLIENT_SECRET || undefined,
+    sessionSecret,
+    allowedEmails,
+    dev,
+  }
 })

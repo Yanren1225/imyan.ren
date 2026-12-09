@@ -130,53 +130,59 @@ export function clearOAuthSession(cookies: Cookies, cookieName = DEFAULT_COOKIE_
   cookies.delete(cookieName, { path: '/' })
 }
 
-export function createOAuthClientHandle(options: OAuthClientOptions): Handle {
-  const issuer = (options.issuer || 'https://auth.imyan.ren').replace(/\/+$/, '')
-  const callbackPath = options.callbackPath || '/auth/callback'
-  const cookieName = options.cookieName || DEFAULT_COOKIE_NAME
-  const scopes = options.scopes || 'openid profile email'
-  const sessionTtlSec = options.sessionTtlSec ?? DEFAULT_SESSION_TTL_SEC
-  const dev = options.dev ?? false
-  const protectRoutes = options.protectRoutes ?? true
-  const allowedEmails = new Set(
-    (options.allowedEmails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean),
-  )
-
-  const startLogin = async (event: RequestEvent): Promise<never> => {
-    const state = randomUrlSafe(24)
-    const codeVerifier = randomUrlSafe(32)
-    const codeChallenge = await sha256Base64Url(codeVerifier)
-    const returnTo = sanitizeReturnTo(`${event.url.pathname}${event.url.search}`)
-    const now = Math.floor(Date.now() / 1000)
-
-    const txCookie = await signToken(options.sessionSecret, 'oauth-client:tx:v1', {
-      state,
-      codeVerifier,
-      returnTo,
-      exp: now + TX_TTL_SEC,
-    })
-    event.cookies.set(TX_COOKIE_NAME, txCookie, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: !dev,
-      path: callbackPath,
-      maxAge: TX_TTL_SEC,
-    })
-
-    const redirectUri = `${event.url.origin}${callbackPath}`
-    const authUrl = new URL(`${issuer}/oauth/authorize`)
-    authUrl.searchParams.set('response_type', 'code')
-    authUrl.searchParams.set('client_id', options.clientId)
-    authUrl.searchParams.set('redirect_uri', redirectUri)
-    authUrl.searchParams.set('scope', scopes)
-    authUrl.searchParams.set('state', state)
-    authUrl.searchParams.set('code_challenge', codeChallenge)
-    authUrl.searchParams.set('code_challenge_method', 'S256')
-
-    throw redirect(302, authUrl.toString())
-  }
-
+export function createOAuthClientHandle(
+  optionsOrFactory:
+    | OAuthClientOptions
+    | ((event: RequestEvent) => OAuthClientOptions | Promise<OAuthClientOptions>),
+): Handle {
   return async ({ event, resolve }) => {
+    const options =
+      typeof optionsOrFactory === 'function' ? await optionsOrFactory(event) : optionsOrFactory
+    const issuer = (options.issuer || 'https://auth.imyan.ren').replace(/\/+$/, '')
+    const callbackPath = options.callbackPath || '/auth/callback'
+    const cookieName = options.cookieName || DEFAULT_COOKIE_NAME
+    const scopes = options.scopes || 'openid profile email'
+    const sessionTtlSec = options.sessionTtlSec ?? DEFAULT_SESSION_TTL_SEC
+    const dev = options.dev ?? false
+    const protectRoutes = options.protectRoutes ?? true
+    const allowedEmails = new Set(
+      (options.allowedEmails ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean),
+    )
+
+    const startLogin = async (): Promise<never> => {
+      const state = randomUrlSafe(24)
+      const codeVerifier = randomUrlSafe(32)
+      const codeChallenge = await sha256Base64Url(codeVerifier)
+      const returnTo = sanitizeReturnTo(`${event.url.pathname}${event.url.search}`)
+      const now = Math.floor(Date.now() / 1000)
+
+      const txCookie = await signToken(options.sessionSecret, 'oauth-client:tx:v1', {
+        state,
+        codeVerifier,
+        returnTo,
+        exp: now + TX_TTL_SEC,
+      })
+      event.cookies.set(TX_COOKIE_NAME, txCookie, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: !dev,
+        path: callbackPath,
+        maxAge: TX_TTL_SEC,
+      })
+
+      const redirectUri = `${event.url.origin}${callbackPath}`
+      const authUrl = new URL(`${issuer}/oauth/authorize`)
+      authUrl.searchParams.set('response_type', 'code')
+      authUrl.searchParams.set('client_id', options.clientId)
+      authUrl.searchParams.set('redirect_uri', redirectUri)
+      authUrl.searchParams.set('scope', scopes)
+      authUrl.searchParams.set('state', state)
+      authUrl.searchParams.set('code_challenge', codeChallenge)
+      authUrl.searchParams.set('code_challenge_method', 'S256')
+
+      throw redirect(302, authUrl.toString())
+    }
+
     if (event.url.pathname === callbackPath && event.request.method === 'GET') {
       const error = event.url.searchParams.get('error')
       if (error) {
@@ -274,7 +280,20 @@ export function createOAuthClientHandle(options: OAuthClientOptions): Handle {
         event.cookies.get(cookieName),
       )
       if (!session?.user) {
-        return startLogin(event)
+        const accept = event.request.headers.get('accept') || ''
+        const isNavigation =
+          event.request.method === 'GET' &&
+          (accept.includes('text/html') || accept === '*/*' || accept === '')
+        if (!isNavigation) {
+          return new Response(JSON.stringify({ error: 'unauthorized' }), {
+            status: 401,
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'no-store',
+            },
+          })
+        }
+        return startLogin()
       }
     }
 

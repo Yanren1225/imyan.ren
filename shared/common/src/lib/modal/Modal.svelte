@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import { fade, scale } from 'svelte/transition'
 
   interface Props {
@@ -8,6 +9,7 @@
     cancelText?: string
     type?: 'info' | 'warning' | 'error'
     isOpen?: boolean
+    children?: Snippet
     onclose?: () => void
     onconfirm?: () => void
   }
@@ -19,23 +21,22 @@
     cancelText = 'Cancel',
     type = 'info',
     isOpen = false,
+    children,
     onclose = () => {},
     onconfirm = () => {},
   }: Props = $props()
-
-
 </script>
 
 {#if isOpen}
   <div
     class="modal-overlay"
-    transition:fade={{ duration: 200 }}
+    transition:fade|global={{ duration: 200 }}
     onclick={onclose}
     role="presentation"
   >
     <div
       class="modal-content type-{type}"
-      transition:scale={{ duration: 200, start: 0.95 }}
+      transition:scale|global={{ duration: 200, start: 0.95 }}
       onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.key === 'Escape' && onclose()}
       role="dialog"
@@ -44,7 +45,12 @@
     >
       <div class="modal-header">
         <h3 class="modal-title">{title}</h3>
-        <button class="close-btn" onclick={onclose} aria-label="Close dialog">
+        <button
+          type="button"
+          class="close-btn"
+          onclick={onclose}
+          aria-label="Close dialog"
+        >
           <div class="i-material-symbols-close text-xl"></div>
         </button>
       </div>
@@ -53,14 +59,17 @@
         {#if content}
           <p>{content}</p>
         {:else}
-          <!-- svelte-ignore slot_element_deprecated -->
-          <slot></slot>
+          {@render children?.()}
         {/if}
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-cancel" onclick={onclose}>{cancelText}</button>
-        <button class="btn btn-confirm" onclick={onconfirm}>{confirmText}</button>
+        <button type="button" class="btn btn-cancel" onclick={onclose}>
+          {cancelText}
+        </button>
+        <button type="button" class="btn btn-confirm" onclick={onconfirm}>
+          {confirmText}
+        </button>
       </div>
     </div>
   </div>
@@ -175,30 +184,60 @@
 
   /* Warning Type Styling */
   .modal-content.type-warning {
-    border-color: #ef4444;
+    border-color: #f59e0b;
   }
 
   .type-warning .modal-header {
+    border-color: #f59e0b;
+    background: rgb(245 158 11 / 0.05);
+  }
+
+  .type-warning .modal-title {
+    color: #f59e0b;
+  }
+
+  .type-warning .close-btn:hover {
+    background: rgb(245 158 11 / 0.1);
+    color: #f59e0b;
+  }
+
+  .type-warning .btn-confirm {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #000;
+  }
+
+  .type-warning .btn-confirm:hover {
+    background: transparent;
+    color: #f59e0b;
+  }
+
+  /* Error Type Styling */
+  .modal-content.type-error {
+    border-color: #ef4444;
+  }
+
+  .type-error .modal-header {
     border-color: #ef4444;
     background: rgb(239 68 68 / 0.05);
   }
 
-  .type-warning .modal-title {
+  .type-error .modal-title {
     color: #ef4444;
   }
 
-  .type-warning .close-btn:hover {
+  .type-error .close-btn:hover {
     background: rgb(239 68 68 / 0.1);
     color: #ef4444;
   }
 
-  .type-warning .btn-confirm {
+  .type-error .btn-confirm {
     background: #ef4444;
     border-color: #ef4444;
     color: white;
   }
 
-  .type-warning .btn-confirm:hover {
+  .type-error .btn-confirm:hover {
     background: transparent;
     color: #ef4444;
   }

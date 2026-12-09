@@ -22,14 +22,24 @@
     onCopy = () => {},
     onDelete = () => {},
   }: Props = $props()
+
+  const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('/')
 </script>
 
 <div in:fly={{ y: 20, duration: 300 }}>
   <HoverCard class="file-card {isUploading ? 'uploading' : ''}">
     <div class="file-preview">
-      {#if /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.key || '')}
+      {#if isUploading}
+        {#if file.previewUrl}
+          <img src={file.previewUrl} alt={file.key} />
+        {:else}
+          <div class="file-icon">
+            <div class="i-material-symbols-description text-2xl"></div>
+          </div>
+        {/if}
+      {:else if /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(file.key || '')}
         <img
-          src={`https://${env.PUBLIC_ASSETS_DOMAIN || 'assets.imyan.ren'}/${file.key}`}
+          src={`https://${env.PUBLIC_ASSETS_DOMAIN || 'assets.imyan.ren'}/${encodeKey(file.key || '')}`}
           alt={file.key}
           loading="lazy"
         />
@@ -50,6 +60,8 @@
               ? new Date(file.lastModified).toLocaleDateString()
               : '-'}</span
           >
+        {:else if file.status === 'error'}
+          <span class="text-red-500">Upload failed</span>
         {:else}
           <span class="text-(--c-neon)"
             >Uploading... {Math.round(progress)}%</span
@@ -66,7 +78,7 @@
           title="Copy URL"
           aria-label="Copy URL"
         >
-          <div class="i-material-symbols-content-copy-outline"></div>
+          <div class="i-material-symbols-content-copy-outline text-xl"></div>
         </button>
         <button
           class="action-btn delete"
@@ -77,7 +89,7 @@
           <div class="i-material-symbols-delete-outline text-xl"></div>
         </button>
       </div>
-    {:else if isUploading}
+    {:else if isUploading && file.status !== 'error'}
       <div class="upload-progress">
         <div class="spinner i-material-symbols-progress-activity text-xl"></div>
       </div>
@@ -89,7 +101,7 @@
       </div>
     {/if}
 
-    {#if isUploading}
+    {#if isUploading && file.status !== 'error'}
       <div
         class="progress-bar-bg"
         style="width: {progress}%"

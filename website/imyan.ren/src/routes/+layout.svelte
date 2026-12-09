@@ -1,6 +1,6 @@
 <script lang="ts">
-  import 'virtual:uno.css'
   import '../index.css'
+  import 'virtual:uno.css'
 
   import { page } from '$app/state'
   import { i18n } from '$lib/i18n'
