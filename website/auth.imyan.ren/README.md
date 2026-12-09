@@ -92,6 +92,7 @@ Cloudflare Pages 参考配置：
 - `GET /oauth/authorize`
 - `POST /oauth/token`
 - `GET /oauth/userinfo`
+- `GET /oauth/logout` (`end_session_endpoint`)
 
 `OAUTH_CLIENTS` 示例（JSON 数组）：
 

@@ -25,33 +25,115 @@
     onclose = () => {},
     onconfirm = () => {},
   }: Props = $props()
+
+  const titleId = $props.id()
+  let dialogEl = $state<HTMLDivElement | null>(null)
+
+  function getFocusableElements(container: HTMLElement): HTMLElement[] {
+    return Array.from(
+      container.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.getAttribute('aria-hidden') !== 'true')
+  }
+
+  function handleWindowKeydown(e: KeyboardEvent) {
+    if (!isOpen) return
+
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      onclose()
+      return
+    }
+
+    if (e.key === 'Tab' && dialogEl) {
+      const focusables = getFocusableElements(dialogEl)
+      if (focusables.length === 0) {
+        e.preventDefault()
+        dialogEl.focus()
+        return
+      }
+
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+
+      if (e.shiftKey) {
+        if (
+          active === first ||
+          active === dialogEl ||
+          !dialogEl.contains(active)
+        ) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !dialogEl.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+  }
+
+  $effect(() => {
+    if (!isOpen || typeof document === 'undefined') return
+
+    const previousActiveElement =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialogEl?.focus()
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      previousActiveElement?.focus()
+    }
+  })
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#if isOpen}
   <div
     class="modal-overlay"
     transition:fade|global={{ duration: 200 }}
-    onclick={onclose}
+    onclick={(e) => {
+      if (e.target === e.currentTarget) onclose()
+    }}
     role="presentation"
   >
     <div
+      bind:this={dialogEl}
       class="modal-content type-{type}"
       transition:scale|global={{ duration: 200, start: 0.95 }}
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.key === 'Escape' && onclose()}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
       tabindex="-1"
     >
       <div class="modal-header">
-        <h3 class="modal-title">{title}</h3>
+        <h3 id={titleId} class="modal-title">{title}</h3>
         <button
           type="button"
           class="close-btn"
           onclick={onclose}
           aria-label="Close dialog"
         >
-          <div class="i-material-symbols-close text-xl"></div>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
       </div>
 
@@ -126,10 +208,18 @@
     transition: all 0.2s;
   }
 
-  .close-btn:hover {
+  .close-btn:hover,
+  .close-btn:focus-visible {
     opacity: 1;
     background: var(--c-bg-soft);
     color: var(--c-neon);
+  }
+
+  .close-btn:focus-visible,
+  .btn-cancel:focus-visible,
+  .btn-confirm:focus-visible {
+    outline: 2px solid var(--c-neon);
+    outline-offset: 2px;
   }
 
   .modal-body {
@@ -165,9 +255,10 @@
     opacity: 0.6;
   }
 
-  .btn-cancel:hover {
+  .btn-cancel:hover,
+  .btn-cancel:focus-visible {
     opacity: 1;
-    background: rgb(255 255 255 / 0.1);
+    background: var(--c-card-bg-hover);
   }
 
   .btn-confirm {

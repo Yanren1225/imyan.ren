@@ -2,17 +2,19 @@
   import ThemeSwitcher from '../theme-switcher/ThemeSwitcher.svelte'
   import type { ThemeLabels } from '../theme-switcher/types'
 
+  interface Props {
+    author: string
+    hasTravelling?: boolean
+    showThemeSwitcher?: boolean
+    themeLabels?: Partial<ThemeLabels>
+  }
+
   const {
     author,
     hasTravelling = false,
     showThemeSwitcher = false,
     themeLabels,
-  } = $props<{
-    author: string
-    hasTravelling: boolean
-    showThemeSwitcher?: boolean
-    themeLabels?: Partial<ThemeLabels>
-  }>()
+  }: Props = $props()
 
   const currentYear = new Date().getFullYear()
 
@@ -30,7 +32,12 @@
   </p>
   <div class="links">
     {#each sites as site}
-      <a href={site.url} class="nav-link" target="_blank">
+      <a
+        href={site.url}
+        class="nav-link"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         {site.name}
       </a>
     {/each}
@@ -69,7 +76,7 @@
   }
 
   footer p {
-    opacity: 0.4;
+    opacity: 0.7;
     font-size: 0.875rem;
     line-height: 1.25rem;
   }
@@ -82,7 +89,7 @@
   }
 
   .nav-link {
-    opacity: 0.4;
+    opacity: 0.7;
     font-size: 0.875rem;
     line-height: 1.25rem;
     text-decoration: none;
@@ -90,10 +97,18 @@
     transition: opacity 0.2s;
   }
 
-  .nav-link:hover {
+  .nav-link:hover,
+  .nav-link:focus-visible {
     opacity: 1;
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+
+  .nav-link:focus-visible,
+  .travelling-link:focus-visible {
+    opacity: 1;
+    outline: 1px dashed var(--c-text-hover);
+    outline-offset: 3px;
   }
 
   .travelling-link {

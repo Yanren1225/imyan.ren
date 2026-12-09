@@ -11,7 +11,7 @@ function toSortKey(name) {
   // Convert the full phrase to pinyin in context, this helps disambiguate polyphones
   try {
     const pyArr = pinyin.pinyin(name, {
-      style: pinyin.STYLE_NORMAL,
+      style: 'normal',
       heteronym: false,
     })
     const flattened = pyArr.flat().join('')
@@ -22,7 +22,7 @@ function toSortKey(name) {
     const parts = chars.map((ch) => {
       if (/\p{Script=Han}/u.test(ch)) {
         const py = pinyin.pinyin(ch, {
-          style: pinyin.STYLE_NORMAL,
+          style: 'normal',
           heteronym: false,
         })
         return py && py[0] && py[0][0] ? py[0][0] : ch
@@ -51,7 +51,10 @@ if (Array.isArray(data)) {
   })
 }
 
-fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8')
+const next = JSON.stringify(data, null, 2) + '\n'
+if (next !== raw) {
+  fs.writeFileSync(filePath, next, 'utf8')
+}
 
 if (process.env.NODE_ENV !== 'production') {
   console.log('Sorted link.json successfully (pinyin-aware, phrase context).')

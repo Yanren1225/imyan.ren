@@ -77,18 +77,7 @@
     toast.remove(item.id)
   }
 
-  function getIcon(type: string) {
-    switch (type) {
-      case 'success':
-        return 'i-material-symbols-check-circle-outline'
-      case 'warning':
-        return 'i-material-symbols-warning-outline'
-      case 'error':
-        return 'i-material-symbols-error-outline'
-      default:
-        return 'i-material-symbols-info-outline'
-    }
-  }
+  const isUrgent = $derived(item.type === 'error' || item.type === 'warning')
 </script>
 
 <div
@@ -99,10 +88,76 @@
   onmouseleave={handleMouseLeave}
   onfocusin={handleFocusIn}
   onfocusout={handleFocusOut}
-  role="alert"
+  role={isUrgent ? 'alert' : 'status'}
+  aria-live={isUrgent ? 'assertive' : 'polite'}
 >
   <div class="toast-content">
-    <div class="icon {getIcon(item.type)} text-xl"></div>
+    <div class="icon">
+      {#if item.type === 'success'}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      {:else if item.type === 'warning'}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      {:else if item.type === 'error'}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+      {:else}
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+      {/if}
+    </div>
     <div class="message">{item.message}</div>
     <button
       type="button"
@@ -110,7 +165,20 @@
       onclick={close}
       aria-label="Close notification"
     >
-      <div class="i-material-symbols-close text-lg"></div>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
     </button>
   </div>
   {#if item.duration > 0}
@@ -150,6 +218,10 @@
 
   .icon {
     color: var(--c-neon);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
   .close-btn {
@@ -165,8 +237,14 @@
     transition: opacity 0.2s;
   }
 
-  .close-btn:hover {
+  .close-btn:hover,
+  .close-btn:focus-visible {
     opacity: 1;
+  }
+
+  .close-btn:focus-visible {
+    outline: 2px solid var(--c-neon);
+    outline-offset: 2px;
   }
 
   .progress-bar {

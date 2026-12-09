@@ -60,12 +60,12 @@
 <div class="font-outfit" id="hero">
   <div class="box">
     <!-- JS 启用时显示打字效果。span 之间不能留空白：pre-line 会把换行渲染成空格，把句号和光标挤开 -->
-    <p class="typewriter-text" style="white-space: pre-line">
+    <h1 class="typewriter-text" style="white-space: pre-line">
       <span>{part1}</span><span class="font-bold">{part2}</span><span>{part3}</span><span
         class="caret"
         aria-hidden="true"
       ><span class="caret-bar" class:blink={!typing}></span></span>
-    </p>
+    </h1>
     <!-- JS 禁用时显示静态内容 -->
     <noscript>
       <p class="static-text" style="white-space: pre-line">
@@ -87,8 +87,13 @@
       margin-top: 24px;
     }
 
-    .box p {
+    .box {
+      min-height: 6rem;
+    }
+
+    .box h1 {
       font-size: 3rem;
+      font-weight: 400;
       line-height: 1;
       color: var(--c-text);
 
@@ -192,26 +197,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .caret-bar {
+    .caret-bar,
+    #hero .font-bold {
       animation: none !important;
-    }
-  }
-
-  @keyframes movement {
-    0% {
-      background-position:
-        -30vmax -30vmax,
-        40vmax -20vmax,
-        10vmax 40vmax,
-        center center;
-    }
-
-    100% {
-      background-position:
-        -10vmax -10vmax,
-        20vmax 0vmax,
-        30vmax 20vmax,
-        center center;
     }
   }
 

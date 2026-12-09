@@ -130,7 +130,7 @@
     font-size: 0.75rem;
     line-height: 1.25rem;
     min-height: 2.75rem;
-    opacity: 0.5;
+    opacity: 0.75;
     cursor: pointer;
     transition: color 0.2s, opacity 0.2s, text-shadow 0.2s;
   }
@@ -152,7 +152,7 @@
   }
 
   .command {
-    opacity: 0.7;
+    opacity: 0.85;
   }
 
   .mode {

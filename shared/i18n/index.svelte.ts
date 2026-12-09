@@ -11,7 +11,11 @@ export function createI18n<T extends Record<string, any>>(
       return locale;
     },
     setLocale(l: keyof T) {
+      if (!Object.hasOwn(dictionaries, l)) return;
       locale = l;
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = String(l);
+      }
     },
     get t(): T[keyof T] {
       return dictionaries[locale];

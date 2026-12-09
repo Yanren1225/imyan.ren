@@ -1,10 +1,10 @@
-import { getPosts } from '$lib/server/posts'
+import { getPostMetas } from '$lib/server/posts'
 import type { PageServerLoad } from './$types'
 
 // 首页 Load 函数 (在构建时运行)
 export const load: PageServerLoad = async () => {
-  // 获取文章列表 (默认不包含 hidden 文章)
-  const posts = await getPosts()
+  // 获取文章元数据列表 (默认不包含 hidden 文章)
+  const posts = await getPostMetas()
 
   // 计算每个分类的文章数量
   const categoryCounts: Record<string, number> = {}

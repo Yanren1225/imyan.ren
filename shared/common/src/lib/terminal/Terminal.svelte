@@ -8,11 +8,11 @@
 </script>
 
 <div class="terminal-box {className || ''}" {...others}>
-  <div class="terminal-header">
+  <div class="terminal-header" aria-hidden="true">
     <div class="tui-controls">
-      <span class="control clickable">[-]</span>
-      <span class="control clickable">[□]</span>
-      <span class="control clickable close">[×]</span>
+      <span class="control">[-]</span>
+      <span class="control">[□]</span>
+      <span class="control close">[×]</span>
     </div>
     <div class="tui-title">yanren@term:~</div>
   </div>
@@ -54,7 +54,6 @@
   }
 
   .tui-controls .control {
-    cursor: pointer;
     transition: color 0.2s;
   }
 

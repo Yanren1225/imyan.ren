@@ -3,7 +3,7 @@
   import Toast from './Toast.svelte'
 </script>
 
-<div class="toaster">
+<div class="toaster" role="region" aria-label="Notifications">
   {#each toast.toasts as item (item.id)}
     <Toast {item} />
   {/each}

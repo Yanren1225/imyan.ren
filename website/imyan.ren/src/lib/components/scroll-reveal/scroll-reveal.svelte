@@ -10,6 +10,11 @@
   let isVisible = $state(false)
 
   const reveal = (node: HTMLElement) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      isVisible = true
+      return
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -58,6 +63,14 @@
     .scroll-reveal {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
     }
   }
 </style>

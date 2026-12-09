@@ -141,7 +141,7 @@
 
 ## 三、P2 — SEO、可访问性（a11y）与性能问题
 
-- [ ] **14. 各站点 `canonical`、OG/Twitter 与 `theme-color` 元数据问题**
+- [x] **14. 各站点 `canonical`、OG/Twitter 与 `theme-color` 元数据问题**
   - **位置**：
     - `website/imyan.ren/src/routes/+layout.svelte:16-26`
     - `website/note.imyan.ren/src/routes/+layout.svelte:20-23`
@@ -153,7 +153,7 @@
     - `SiteHead.svelte` 第一条 `<meta name="theme-color">` 缺少 `media="(prefers-color-scheme: light)"`，导致 `themeColorDark` 被浏览器忽略；`<link rel="preconnect" href="https://fonts.bunny.net">` 缺少 `crossorigin`。
   - **建议修复**：基于 `page.url.pathname` 动态生成 `canonical`；为各页面（尤其是文章页）补充独立 `title`/`description`/`ogType`；修复 `SiteHead` 的 `media` 和 `crossorigin` 属性。
 
-- [ ] **15. `note.imyan.ren` 数据载荷膨胀、孤立页面与语义问题**
+- [x] **15. `note.imyan.ren` 数据载荷膨胀、孤立页面与语义问题**
   - **位置**：
     - `website/note.imyan.ren/src/lib/server/posts.ts:24-75`
     - `website/note.imyan.ren/src/routes/category/+page.svelte:1-40`
@@ -165,7 +165,7 @@
     - `/category/[category]` 的 `.post-link` 缺 `width: 100%; flex: 1`，卡片右侧无法点击；链接未做 `encodeURIComponent`。
     - 首页存在嵌套 `<main>`；`toLocaleDateString()` 未指定 locale/timezone 存在水合不一致风险。
 
-- [ ] **16. 可访问性（a11y）与视觉细节**
+- [x] **16. 可访问性（a11y）与视觉细节**
   - **位置**：`Modal.svelte`、`Toaster.svelte`、`Toast.svelte`、`GeekDecorations.svelte`、`Terminal.svelte`、`LanguageSwitcher.svelte`、`Footer.svelte`、`ErrorPage.svelte`、`hero.svelte`、`variables.css`
   - **问题**：
     - `Modal.svelte` 缺少焦点管理/焦点陷阱、`aria-labelledby`、按钮 `type="button"`，未点击弹窗内部前按 `Escape` 无效（建议迁移原生 `<dialog>`）。
@@ -180,7 +180,7 @@
 
 ## 四、P3 — 工程化、脚本与依赖治理
 
-- [ ] **17. 冗余/过期文件与脚本 Bug**
+- [x] **17. 冗余/过期文件与脚本 Bug**
   - **位置**：
     - `static/link.json`（过期重复文件，未引用）vs `website/imyan.ren/static/link.json`
     - `website/imyan.ren/src/routes/friend/+page.server.ts:8`
@@ -194,7 +194,7 @@
     - `link.json` 含 `http://` 混合内容头像、损坏 URL（第 274 行）、重复描述（第 44 行），且失效友链仍渲染为可点击 `<a>`（过期域名有被抢注风险，建议改为 `as="div"`）。
     - `website/imyan.ren/src/routes/(home)/components/socials.svelte:41, 74`：`mailto:` 链接带 `target="_blank"`，且 `outfit` 类名拼写错误（应为 `font-outfit`）。
 
-- [ ] **18. 依赖、包配置与文档漂移**
+- [x] **18. 依赖、包配置与文档漂移**
   - **位置**：`pnpm-workspace.yaml`、`package.json`、`shared/*/package.json`、`website/*/package.json`、`website/{auth,r2}.imyan.ren/svelte.config.js`、`.vscode/*`
   - **问题**：
     - `shared/common/package.json`：`check` 缺少 `svelte-kit sync &&`（`pnpm clean:build` 后执行 `pnpm check` 会失败）；隐式依赖 `@iconify-json/material-symbols`（建议改为内联 SVG 解耦或声明 peerDependency）；残留未用的 `@sveltejs/adapter-auto`；无效导出 `"./*.svelte"`。

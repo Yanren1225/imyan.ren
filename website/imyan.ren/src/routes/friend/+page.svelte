@@ -25,7 +25,7 @@
 
 <div id="friend">
   <div class="friend-part">
-    <p class="friend-desc">{i18n.t.my_friend}</p>
+    <h1 class="friend-desc">{i18n.t.my_friend}</h1>
 
     <HoverCard
       class="my-friend-card"
@@ -67,7 +67,7 @@
 
   {#each data.friendData as item}
     <div class="friend-part">
-      <p class="friend-desc">{getDescription(item.class_desc)}</p>
+      <h2 class="friend-desc">{getDescription(item.class_desc)}</h2>
       <div class="friends-box">
         {#each item.link_list as friend, index}
           <ScrollReveal delay={Math.min(index * 30, 150)}>

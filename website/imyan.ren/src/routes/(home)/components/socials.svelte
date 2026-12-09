@@ -70,13 +70,14 @@
 
 <div id="socials">
   {#each socialList as item}
+    {@const isExternal = /^https?:\/\//.test(item.link)}
     <a
-      class="outfit link {item.class ||
+      class="font-outfit link {item.class ||
         ''} inline-flex px-3 py-2 mt-2 mr-2 rounded-none gap-2 text-inherit bg-gray-50 text-gray-900 transition-all transition-duration-300 decoration-none hover:text-white dark:bg-gray-50/10 dark:text-white border border-black/5 dark:border-white/10"
       class:hide-name={item.hideName}
       href={item.link}
-      target="_blank"
-      rel="noopener noreferrer"
+      target={isExternal ? '_blank' : undefined}
+      rel={isExternal ? 'noopener noreferrer' : undefined}
     >
       <i class="icon {item.icon}"></i>
       <div class="text">

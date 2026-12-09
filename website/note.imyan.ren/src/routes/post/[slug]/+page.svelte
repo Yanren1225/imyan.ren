@@ -1,13 +1,11 @@
 <script lang="ts">
   import type { PageData } from './$types'
   import { MarkdownBody, Terminal, TerminalPrompt } from '@yanren/common'
-  import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
 </script>
 
 <svelte:head>
-  <title>{data.post.title} - {i18n.t.title}</title>
   {#if data.post.hidden}
     <meta name="robots" content="noindex, nofollow" />
   {/if}

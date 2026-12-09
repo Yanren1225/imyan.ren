@@ -25,8 +25,6 @@
     "vite": "catalog:"
   },
   "dependencies": {
-    "@auth/core": "catalog:",
-    "@auth/sveltekit": "catalog:",
     "@yanren/auth": "workspace:*",
     "@yanren/common": "workspace:*",
     "aws4fetch": "^1.0.20",

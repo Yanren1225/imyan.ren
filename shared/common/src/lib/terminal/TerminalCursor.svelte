@@ -1,4 +1,4 @@
-<span class="cursor"></span>
+<span class="cursor" aria-hidden="true"></span>
 
 <style>
   .cursor {
@@ -6,9 +6,14 @@
     width: 0.6em;
     height: 1.2em;
     background: var(--c-neon);
-    animation: blink 1s step-end infinite;
     vertical-align: text-bottom;
     margin-left: 0.25ch;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .cursor {
+      animation: blink 1s step-end infinite;
+    }
   }
 
   @keyframes blink {

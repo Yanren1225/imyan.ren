@@ -3,7 +3,7 @@
   import type { IFriendItem } from '$lib/types'
   import { createAvatar } from '@dicebear/core'
   import { pixelArt } from '@dicebear/collection'
-  import ImageWithPlaceholder from '../../../lib/components/image-with-placeholder/image-with-placeholder.svelte'
+  import ImageWithPlaceholder from '$lib/components/image-with-placeholder/image-with-placeholder.svelte'
 
   let props: IFriendItem = $props()
 
@@ -26,14 +26,7 @@
   }
 </script>
 
-<HoverCard
-  as="a"
-  href={props.link}
-  target="_blank"
-  rel="noopener noreferrer"
-  denied={props.isAccessDenied === true}
-  class="friend-item"
->
+{#snippet cardContent()}
   <ImageWithPlaceholder
     src={avatarSrc}
     alt={props.name}
@@ -44,7 +37,23 @@
     <p class="name" title={props.name}>{props.name}</p>
     <p class="desc" title={props.desc}>{props.desc}</p>
   </div>
-</HoverCard>
+{/snippet}
+
+{#if props.isAccessDenied}
+  <HoverCard as="div" denied class="friend-item">
+    {@render cardContent()}
+  </HoverCard>
+{:else}
+  <HoverCard
+    as="a"
+    href={props.link}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="friend-item"
+  >
+    {@render cardContent()}
+  </HoverCard>
+{/if}
 
 <style>
   @media (hover: hover) {

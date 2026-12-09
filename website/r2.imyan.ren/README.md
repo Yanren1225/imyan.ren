@@ -6,7 +6,6 @@ Cloudflare R2 文件管理站，支持列出、上传和删除 R2 Bucket 中的�
 
 - SvelteKit 2 + Svelte 5
 - UnoCSS
-- Auth.js SvelteKit
 - `@yanren/auth` 公共认证封装
 - `aws4fetch` 请求 R2 S3 API
 - `fast-xml-parser` 解析 ListObjectsV2 XML 响应

@@ -1,14 +1,17 @@
 {
   "name": "imyan.ren",
+  "private": true,
   "version": "0.0.0",
   "description": "",
   "type": "module",
   "scripts": {
     "prepare": "svelte-kit sync || echo ''",
-    "start": "node ./sort-link-json.cjs && vite",
-    "dev": "node ./sort-link-json.cjs && vite",
-    "build": "node ./sort-link-json.cjs && vite build",
-    "serve": "node ./sort-link-json.cjs && vite preview",
+    "start": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "serve": "vite preview",
+    "sort-links": "node ./sort-link-json.cjs",
+    "check-links": "node ./check-links.js",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
   },
@@ -20,6 +23,7 @@
     "@sveltejs/kit": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
     "@types/node": "catalog:",
+    "@yanren/config": "workspace:*",
     "mdsvex": "^0.12.8",
     "pinyin": "^4.0.0",
     "svelte": "catalog:",
@@ -32,7 +36,6 @@
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.2",
     "@yanren/common": "workspace:*",
-    "@yanren/config": "workspace:*",
     "@yanren/i18n": "workspace:*",
     "sodesu-comment": "^0.5.2"
   }

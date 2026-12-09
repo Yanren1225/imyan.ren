@@ -168,6 +168,7 @@
 
 <div
   class="font-mono fixed w-full h-full pointer-events-none"
+  aria-hidden="true"
   style:z-index="9998"
   style:color="var(--c-text-hover)"
   style:top="0"

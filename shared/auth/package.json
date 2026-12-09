@@ -18,7 +18,6 @@
     "@auth/core": "catalog:",
     "@auth/sveltekit": "catalog:",
     "@sveltejs/kit": "catalog:",
-    "svelte-check": "catalog:",
     "typescript": "catalog:"
   }
 }

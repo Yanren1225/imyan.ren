@@ -1,9 +1,9 @@
-import { getPosts } from '$lib/server/posts'
+import { getPostMetas } from '$lib/server/posts'
 import type { PageServerLoad } from './$types'
 
 // 分类列表页 Load 函数
 export const load: PageServerLoad = async () => {
-  const posts = await getPosts()
+  const posts = await getPostMetas()
 
   // 计算每个分类的文章数量
   const categoryCounts: Record<string, number> = {}

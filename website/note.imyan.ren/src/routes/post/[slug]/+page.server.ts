@@ -1,4 +1,4 @@
-import { getPost, getPosts } from '$lib/server/posts'
+import { getPost, getPostMetas } from '$lib/server/posts'
 import { error } from '@sveltejs/kit'
 import type { PageServerLoad, EntryGenerator } from './$types'
 
@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ params }) => {
     throw error(404, 'Post not found')
   }
 
-  const publicPosts = await getPosts()
+  const publicPosts = await getPostMetas()
   const hasPublicCategory = publicPosts.some(
     (p) => p.category === post.category,
   )
@@ -27,7 +27,7 @@ export const load: PageServerLoad = async ({ params }) => {
 export const entries: EntryGenerator = async () => {
   // 获取所有文章，包括隐藏的！
   // 这样 hidden: true 的文章也会被构建生成静态页面
-  const posts = await getPosts({ includeHidden: true })
+  const posts = await getPostMetas({ includeHidden: true })
 
   // 返回 slug 列表 [{ slug: 'post-1' }, { slug: 'secret-post' }]
   return posts.map((post) => ({ slug: post.slug }))

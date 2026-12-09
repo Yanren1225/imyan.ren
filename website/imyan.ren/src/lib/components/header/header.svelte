@@ -10,43 +10,61 @@
 
 <header class:scrolled={isScrolled}>
   <div class="inner">
-    <ul class="nav font-mono">
-      <li>
-        <a class:active={page.url.pathname === '/'} href="/">
-          {i18n.t.nav.home}
-        </a>
-      </li>
-      <li>
-        <a
-          class:active={page.url.pathname.startsWith('/friend')}
-          href="/friend"
-        >
-          {i18n.t.nav.friend}
-        </a>
-      </li>
-      <li>
-        <a class:active={page.url.pathname.startsWith('/about')} href="/about">
-          {i18n.t.nav.about}
-        </a>
-      </li>
-      <li>
-        <a
-          class:active={page.url.pathname.startsWith('/comment')}
-          href="/comment"
-        >
-          {i18n.t.nav.comment}
-        </a>
-      </li>
-      <li>
-        <a
-          target="_blank"
-          href="https://www.travellings.cn/go.html"
-          rel="noopener noreferrer"
-        >
-          {i18n.t.nav.travelling}
-        </a>
-      </li>
-    </ul>
+    <nav aria-label="Primary navigation">
+      <ul class="nav font-mono">
+        <li>
+          <a
+            class:active={page.url.pathname === '/'}
+            aria-current={page.url.pathname === '/' ? 'page' : undefined}
+            href="/"
+          >
+            {i18n.t.nav.home}
+          </a>
+        </li>
+        <li>
+          <a
+            class:active={page.url.pathname.startsWith('/friend')}
+            aria-current={page.url.pathname.startsWith('/friend')
+              ? 'page'
+              : undefined}
+            href="/friend"
+          >
+            {i18n.t.nav.friend}
+          </a>
+        </li>
+        <li>
+          <a
+            class:active={page.url.pathname.startsWith('/about')}
+            aria-current={page.url.pathname.startsWith('/about')
+              ? 'page'
+              : undefined}
+            href="/about"
+          >
+            {i18n.t.nav.about}
+          </a>
+        </li>
+        <li>
+          <a
+            class:active={page.url.pathname.startsWith('/comment')}
+            aria-current={page.url.pathname.startsWith('/comment')
+              ? 'page'
+              : undefined}
+            href="/comment"
+          >
+            {i18n.t.nav.comment}
+          </a>
+        </li>
+        <li>
+          <a
+            target="_blank"
+            href="https://www.travellings.cn/go.html"
+            rel="noopener noreferrer"
+          >
+            {i18n.t.nav.travelling}
+          </a>
+        </li>
+      </ul>
+    </nav>
     <LanguageSwitcher />
   </div>
 </header>
@@ -86,7 +104,7 @@
       flex-wrap: wrap;
     }
 
-    :global(#language-switcher) {
+    :global(.imyan-lang-switcher) {
       margin-left: auto;
     }
 
@@ -111,7 +129,7 @@
         gap: 20px;
       }
 
-      :global(#language-switcher) {
+      :global(.imyan-lang-switcher) {
         margin-left: 0;
       }
     }

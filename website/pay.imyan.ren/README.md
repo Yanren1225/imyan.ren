@@ -6,9 +6,7 @@
 
 - SvelteKit 2 + Svelte 5
 - UnoCSS
-- Less
-- `qrcode`
-- `ua-parser-js`
+- `qrcode`（构建时在 `src/routes/+page.server.ts` 生成二维码 Data URL）
 - `@yanren/common` 公共组件
 - `@yanren/i18n` 国际化逻辑
 - `@sveltejs/adapter-static` 静态部署
@@ -47,8 +45,9 @@ pnpm serve:pay.imyan.ren
 ## 内容位置
 
 - 页面入口：`src/routes/+page.svelte`
+- 构建时二维码生成：`src/routes/+page.server.ts`
 - 支付组件：`src/lib/components/Payments.svelte`
-- 多语言文案：`src/lib/i18n`
+- 多语言文案：`src/lib/locales`
 
 ## 部署
 

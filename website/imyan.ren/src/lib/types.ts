@@ -1,5 +1,5 @@
 export interface IFriendData {
-    classname?: string
+    class_name?: string
     class_desc?: string
     link_list: IFriendItem[]
 }
@@ -7,13 +7,7 @@ export interface IFriendData {
 export interface IFriendItem {
     name: string
     link: string
-    avatar?: string
-    desc?: string
+    avatar?: string | null
+    desc?: string | null
     isAccessDenied?: boolean
-}
-
-export interface FriendAvatarProps {
-    class?: string
-    name: string
-    avatar?: string
 }

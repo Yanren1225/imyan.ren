@@ -6,12 +6,21 @@
   import favicon from '$lib/assets/favicon.svg'
 
   let { children } = $props()
+
+  $effect(() => {
+    document.documentElement.lang = i18n.locale
+  })
 </script>
 
 <SiteHead
   title="Pay --user Yanren"
   description="支持炎忍：支付宝、微信或 QQ 钱包。"
   {favicon}
+  canonical="https://pay.imyan.ren/"
+  ogSiteName="pay.imyan.ren"
+  ogLocale={i18n.locale === 'zh-cn' ? 'zh_CN' : 'en_US'}
+  themeColor="#f2f2f2"
+  themeColorDark="#0a0a0a"
 />
 
 <GeekCursor />

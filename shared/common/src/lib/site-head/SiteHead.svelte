@@ -47,7 +47,11 @@
   {/if}
 
   {#if themeColor}
-    <meta name="theme-color" content={themeColor} />
+    <meta
+      name="theme-color"
+      content={themeColor}
+      media={themeColorDark ? '(prefers-color-scheme: light)' : undefined}
+    />
   {/if}
 
   {#if themeColorDark}
@@ -90,6 +94,6 @@
     {/if}
   {/if}
 
-  <link rel="preconnect" href="https://fonts.bunny.net" />
+  <link rel="preconnect" href="https://fonts.bunny.net" crossorigin="anonymous" />
   <link rel="stylesheet" href={fontHref} />
 </svelte:head>

@@ -30,17 +30,27 @@
 {#snippet content()}
   {@const finalClass = `hover-card-container ${className || ''} ${enableTopBar ? 'has-top-bar' : ''} ${enableLift ? 'has-lift' : ''} ${denied ? 'is-denied' : ''}`}
   {#if enableLight}
-    <MouseLight as={tag} class={finalClass} {...others}>
+    <MouseLight
+      as={tag}
+      class={finalClass}
+      aria-disabled={denied || undefined}
+      {...others}
+    >
       {@render children?.()}
     </MouseLight>
   {:else}
-    <svelte:element this={tag} class={finalClass} {...others}>
+    <svelte:element
+      this={tag}
+      class={finalClass}
+      aria-disabled={denied || undefined}
+      {...others}
+    >
       {@render children?.()}
     </svelte:element>
   {/if}
 {/snippet}
 
-{#if intensity > 0}
+{#if intensity > 0 && !denied}
   <MouseFollow {intensity}>
     {@render content()}
   </MouseFollow>
@@ -131,6 +141,25 @@
     :global(img) {
       filter: grayscale(100%) contrast(1.2) !important;
       border-color: #ff3c3c !important;
+    }
+  }
+  :global(.hover-card-container):focus-visible {
+    outline: 2px solid var(--c-neon);
+    outline-offset: 2px;
+  }
+
+  :global(.hover-card-container.is-denied):focus-visible {
+    outline-color: #ff3c3c;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.hover-card-container),
+    :global(.hover-card-container.has-top-bar)::before {
+      transition: none;
+    }
+
+    :global(.hover-card-container.has-lift):hover {
+      transform: none;
     }
   }
 </style>

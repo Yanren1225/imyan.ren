@@ -7,12 +7,14 @@
     status?: number | string
     message?: string
     hostname?: string
+    backHref?: string
   }
 
   let {
     status = 404,
     message = 'Unknown Error',
     hostname = 'root@imyan.ren:~$',
+    backHref = '/',
   }: Props = $props()
 </script>
 
@@ -22,7 +24,7 @@
       <span class="command">cat /status</span>
     </TerminalPrompt>
     <TerminalLine>
-      <span class="error-code">{status}</span>
+      <h1 class="error-code">{status}</h1>
     </TerminalLine>
 
     <TerminalPrompt {hostname}>
@@ -37,7 +39,7 @@
     </TerminalPrompt>
     <TerminalLine>Available commands:</TerminalLine>
     <TerminalLine>
-      <a href="/" class="home-link">cd /home</a>
+      <a href={backHref} class="home-link">cd /home</a>
       <span class="help-desc">- Return to homepage</span>
     </TerminalLine>
 
@@ -62,8 +64,21 @@
   }
 
   .error-code {
-    color: #ff5f5f;
+    color: #c62828;
     font-weight: bold;
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .error-code {
+      color: #ff5f5f;
+    }
+  }
+
+  :global(:root[data-theme='dark']) .error-code {
+    color: #ff5f5f;
   }
 
   .error-message {
@@ -80,6 +95,11 @@
   .home-link:hover {
     text-decoration: none;
     opacity: 0.8;
+  }
+
+  .home-link:focus-visible {
+    outline: 1px dashed var(--c-neon);
+    outline-offset: 3px;
   }
 
   .help-desc {

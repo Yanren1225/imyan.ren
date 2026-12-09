@@ -118,59 +118,65 @@ export interface Post {
   hidden?: boolean // 是否隐藏 (不显示在列表中)
 }
 
-async function parsePostFile(slug: string, filePath: string): Promise<Post> {
-  const fileContent = fs.readFileSync(filePath, 'utf-8')
+export type PostMeta = Omit<Post, 'content'>
 
-  // 使用 gray-matter 解析 frontmatter (元数据) 和正文
-  const { data, content } = matter(fileContent)
+function parsePostDate(rawDate: unknown): string {
+  if (rawDate instanceof Date) {
+    return Number.isNaN(rawDate.getTime())
+      ? new Date().toISOString()
+      : rawDate.toISOString()
+  }
 
-  // 使用 marked 将 Markdown 正文渲染为 HTML，并清理危险标签和属性
-  const renderedContent = sanitizeMarkdownHtml(await marked(content))
+  if (typeof rawDate === 'string' || typeof rawDate === 'number') {
+    const parsed = new Date(rawDate)
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString()
+    }
+  }
 
+  return new Date().toISOString()
+}
+
+function buildPostMeta(
+  slug: string,
+  data: Record<string, unknown>,
+): PostMeta {
   return {
     slug,
-    title: data.title || slug,
-    date: data.date
-      ? new Date(data.date).toISOString()
-      : new Date().toISOString(),
-    category: data.category || 'Uncategorized',
-    tags: data.tags || [],
-    excerpt: data.excerpt || '',
-    content: renderedContent, // 完整的 HTML 内容
-    hidden: data.hidden || false, // 默认为不隐藏
+    title: data.title ? String(data.title) : slug,
+    date: parsePostDate(data.date),
+    category: data.category ? String(data.category) : 'Uncategorized',
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
+    excerpt: data.excerpt ? String(data.excerpt) : '',
+    hidden: Boolean(data.hidden), // 默认为不隐藏
   }
 }
 
-/**
- * 获取所有文章列表
- * @param options 可选配置，includeHidden 为 true 时包含隐藏文章
- */
-export async function getPosts(options?: {
-  includeHidden?: boolean
-}): Promise<Post[]> {
+function listPostFiles(): Array<{ slug: string; filePath: string }> {
   // 如果目录不存在，直接返回空数组
   if (!fs.existsSync(POSTS_DIR)) {
     return []
   }
 
   // 读取目录下所有 .md 结尾且 slug 合法的文件
-  const files = fs
+  return fs
     .readdirSync(POSTS_DIR)
     .filter(
       (file) =>
         file.endsWith('.md') && SLUG_PATTERN.test(file.replace(/\.md$/, '')),
     )
-
-  // 并发处理所有文件
-  const posts = await Promise.all(
-    files.map((filename) => {
+    .map((filename) => {
       // 从文件名去除 .md 后缀作为 slug
       const slug = filename.replace(/\.md$/, '')
       const filePath = path.resolve(POSTS_DIR, filename)
-      return parsePostFile(slug, filePath)
-    }),
-  )
+      return { slug, filePath }
+    })
+}
 
+function filterAndSortPosts<T extends PostMeta>(
+  posts: T[],
+  options?: { includeHidden?: boolean },
+): T[] {
   // 如果 includeHidden 为 true，则返回所有文章
   // 否则，过滤掉 hidden 为 true 的文章
   const filteredPosts = options?.includeHidden
@@ -181,6 +187,58 @@ export async function getPosts(options?: {
   return filteredPosts.sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
   )
+}
+
+function parsePostMetaFile(slug: string, filePath: string): PostMeta {
+  const fileContent = fs.readFileSync(filePath, 'utf-8')
+  const { data } = matter(fileContent)
+  return buildPostMeta(slug, data)
+}
+
+async function parsePostFile(slug: string, filePath: string): Promise<Post> {
+  const fileContent = fs.readFileSync(filePath, 'utf-8')
+
+  // 使用 gray-matter 解析 frontmatter (元数据) 和正文
+  const { data, content } = matter(fileContent)
+
+  // 使用 marked 将 Markdown 正文渲染为 HTML，并清理危险标签和属性
+  const renderedContent = sanitizeMarkdownHtml(await marked(content))
+
+  return {
+    ...buildPostMeta(slug, data),
+    content: renderedContent, // 完整的 HTML 内容
+  }
+}
+
+/**
+ * 获取所有文章元数据列表（不解析 Markdown 正文）
+ * @param options 可选配置，includeHidden 为 true 时包含隐藏文章
+ */
+export async function getPostMetas(options?: {
+  includeHidden?: boolean
+}): Promise<PostMeta[]> {
+  const files = listPostFiles()
+  const posts = files.map(({ slug, filePath }) =>
+    parsePostMetaFile(slug, filePath),
+  )
+  return filterAndSortPosts(posts, options)
+}
+
+/**
+ * 获取所有文章列表
+ * @param options 可选配置，includeHidden 为 true 时包含隐藏文章
+ */
+export async function getPosts(options?: {
+  includeHidden?: boolean
+}): Promise<Post[]> {
+  const files = listPostFiles()
+
+  // 并发处理所有文件
+  const posts = await Promise.all(
+    files.map(({ slug, filePath }) => parsePostFile(slug, filePath)),
+  )
+
+  return filterAndSortPosts(posts, options)
 }
 
 /**
