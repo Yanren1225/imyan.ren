@@ -45,6 +45,22 @@ export const POST: RequestHandler = async ({ request }) => {
   }
 
   const basic = parseBasicAuth(request.headers.get('authorization'))
+  if (basic && params.client_secret) {
+    return json(
+      {
+        error: 'invalid_request',
+        error_description: 'Multiple client authentication methods are not allowed',
+      },
+      { status: 400, headers: noStore },
+    )
+  }
+  if (basic && params.client_id && basic.clientId !== params.client_id) {
+    return json(
+      { error: 'invalid_request', error_description: 'Conflicting client_id' },
+      { status: 400, headers: noStore },
+    )
+  }
+
   const clientId = basic?.clientId || params.client_id || ''
   const clientSecret = basic?.clientSecret || params.client_secret || ''
   const grantType = params.grant_type || ''

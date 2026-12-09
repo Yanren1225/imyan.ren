@@ -14,14 +14,20 @@ export const GET: RequestHandler = async ({ request }) => {
     return json({ error: 'invalid_token' }, { status: 401, headers: noStore })
   }
 
-  return json(
-    {
-      sub: payload.sub,
-      email: payload.email,
-      email_verified: Boolean(payload.email),
-      name: payload.name,
-      picture: payload.picture,
-    },
-    { status: 200, headers: noStore },
-  )
+  const scopes = new Set(payload.scope.split(/\s+/).filter(Boolean))
+  const userInfo: Record<string, unknown> = {
+    sub: payload.sub,
+  }
+
+  if (scopes.has('email')) {
+    userInfo.email = payload.email
+    userInfo.email_verified = Boolean(payload.email)
+  }
+
+  if (scopes.has('profile')) {
+    userInfo.name = payload.name
+    userInfo.picture = payload.picture
+  }
+
+  return json(userInfo, { status: 200, headers: noStore })
 }

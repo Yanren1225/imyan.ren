@@ -34,6 +34,19 @@ const BLOCKED_EXTENSIONS = new Set([
   'xslt',
   'svg',
   'wasm',
+  'php',
+  'jsp',
+  'asp',
+  'aspx',
+  'shtml',
+  'mhtml',
+  'mht',
+  'hta',
+  'vbs',
+  'vbe',
+  'wsf',
+  'jar',
+  'swf',
 ])
 const BLOCKED_MIME_TYPES = new Set([
   'application/javascript',
@@ -50,8 +63,39 @@ const BLOCKED_MIME_TYPES = new Set([
   'text/x-shellscript',
 ])
 
+const CONTROL_CHAR_REGEX = /[\x00-\x1f\x7f]/
+const EXTENSION_REGEX = /^[a-z0-9]{1,16}$/
+const SAFE_MIME_REGEX = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/
+
 const encodeKey = (key: string) => key.split('/').map(encodeURIComponent).join('/')
-const getExtension = (filename: string) => filename.split('.').pop()?.toLowerCase() || ''
+
+const isValidObjectKey = (key: string): boolean => {
+  if (!key || key.trim().length === 0) return false
+  if (key.startsWith('/') || key.endsWith('/')) return false
+  if (key.includes('\\')) return false
+  if (CONTROL_CHAR_REGEX.test(key)) return false
+  const segments = key.split('/')
+  return segments.every((seg) => seg.length > 0 && seg !== '.' && seg !== '..')
+}
+
+const getExtension = (filename: string): string => {
+  const base = filename.split(/[/\\]/).pop() ?? ''
+  const lastDot = base.lastIndexOf('.')
+  if (lastDot <= 0) return ''
+  return base.slice(lastDot + 1).toLowerCase()
+}
+
+const isBlockedMime = (mime: string): boolean => {
+  if (!mime) return false
+  return (
+    BLOCKED_MIME_TYPES.has(mime) ||
+    mime.includes('html') ||
+    mime.includes('svg') ||
+    mime.includes('javascript') ||
+    mime.includes('ecmascript') ||
+    mime.includes('xml')
+  )
+}
 
 export const load: PageServerLoad = async ({ depends }) => {
   depends('r2:files')
@@ -104,9 +148,9 @@ export const load: PageServerLoad = async ({ depends }) => {
 export const actions = {
   upload: async ({ request }) => {
     const data = await request.formData()
-    const file = data.get('file') as File
+    const file = data.get('file')
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return fail(400, { missing: true })
     }
 
@@ -118,11 +162,23 @@ export const actions = {
       return fail(413, { error: 'File is too large' })
     }
 
-    const ext = getExtension(file.name)
+    if (CONTROL_CHAR_REGEX.test(file.name) || file.name.trimEnd().endsWith('.')) {
+      return fail(400, { error: 'Invalid filename' })
+    }
 
-    if (BLOCKED_EXTENSIONS.has(ext) || BLOCKED_MIME_TYPES.has(file.type)) {
+    const ext = getExtension(file.name)
+    if (ext && !EXTENSION_REGEX.test(ext)) {
+      return fail(400, { error: 'Invalid file extension' })
+    }
+
+    const normalizedMime = (file.type || '').split(';')[0].trim().toLowerCase()
+    if ((ext && BLOCKED_EXTENSIONS.has(ext)) || isBlockedMime(normalizedMime)) {
       return fail(400, { error: 'File type is not allowed' })
     }
+
+    const contentType = SAFE_MIME_REGEX.test(normalizedMime)
+      ? normalizedMime
+      : 'application/octet-stream'
 
     try {
       // Calculate hash
@@ -138,8 +194,7 @@ export const actions = {
       const year = now.getFullYear()
       const month = String(now.getMonth() + 1).padStart(2, '0')
 
-      // Get extension
-      const key = `${year}/${month}/${hash}.${ext}`
+      const key = ext ? `${year}/${month}/${hash}.${ext}` : `${year}/${month}/${hash}`
 
       // Upload using aws4fetch
       // Note: R2/S3 usually requires the key to be path-encoded
@@ -149,7 +204,7 @@ export const actions = {
         method: 'PUT',
         body: buffer,
         headers: {
-          'Content-Type': file.type,
+          'Content-Type': contentType,
           'Content-Length': String(buffer.byteLength)
         }
       })
@@ -167,14 +222,18 @@ export const actions = {
 
   delete: async ({ request }) => {
     const data = await request.formData()
-    const key = data.get('key') as string
+    const rawKey = data.get('key')
 
-    if (!key) {
+    if (typeof rawKey !== 'string' || rawKey.length === 0) {
       return fail(400, { missing: true })
     }
 
+    if (!isValidObjectKey(rawKey)) {
+      return fail(400, { error: 'Invalid object key' })
+    }
+
     try {
-      const url = `${ENDPOINT}/${BUCKET_NAME}/${encodeKey(key)}`
+      const url = `${ENDPOINT}/${BUCKET_NAME}/${encodeKey(rawKey)}`
 
       const response = await r2.fetch(url, {
         method: 'DELETE'

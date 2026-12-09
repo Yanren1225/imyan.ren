@@ -4,6 +4,7 @@ import {
   findOAuthClient,
   isAllowedRedirectUri,
   issueAuthorizationCode,
+  parseAndValidateScope,
 } from '$lib/server/oauth'
 
 export const GET: RequestHandler = async (event) => {
@@ -12,7 +13,7 @@ export const GET: RequestHandler = async (event) => {
   const redirectUri = url.searchParams.get('redirect_uri')?.trim() || ''
   const responseType = url.searchParams.get('response_type')?.trim() || ''
   const state = url.searchParams.get('state') || ''
-  const scope = url.searchParams.get('scope')?.trim() || 'openid profile email'
+  const rawScope = url.searchParams.get('scope')
   const codeChallenge = url.searchParams.get('code_challenge')?.trim() || undefined
   const codeChallengeMethod = url.searchParams.get('code_challenge_method')?.trim() || undefined
 
@@ -27,7 +28,7 @@ export const GET: RequestHandler = async (event) => {
     )
   }
 
-  const redirectError = (error: string, description: string) => {
+  const redirectError = (error: string, description: string): never => {
     const target = new URL(redirectUri)
     target.searchParams.set('error', error)
     target.searchParams.set('error_description', description)
@@ -36,15 +37,20 @@ export const GET: RequestHandler = async (event) => {
   }
 
   if (responseType !== 'code') {
-    redirectError('unsupported_response_type', 'Only response_type=code is supported')
+    return redirectError('unsupported_response_type', 'Only response_type=code is supported')
+  }
+
+  const scope = parseAndValidateScope(rawScope)
+  if (scope === null) {
+    return redirectError('invalid_scope', 'Requested scope is not supported')
   }
 
   if (codeChallenge && codeChallengeMethod !== 'S256') {
-    redirectError('invalid_request', 'Only code_challenge_method=S256 is supported')
+    return redirectError('invalid_request', 'Only code_challenge_method=S256 is supported')
   }
 
   if (!client.client_secret && !codeChallenge) {
-    redirectError('invalid_request', 'PKCE code_challenge (S256) is required for public clients')
+    return redirectError('invalid_request', 'PKCE code_challenge (S256) is required for public clients')
   }
 
   const session = await event.locals.auth()
@@ -52,7 +58,10 @@ export const GET: RequestHandler = async (event) => {
     throw redirect(303, `/?callbackUrl=${encodeURIComponent(url.href)}`)
   }
 
-  const sub = session.user.email || session.user.id || session.user.name || 'user'
+  const sub = session.user.email || session.user.id
+  if (!sub) {
+    return redirectError('access_denied', 'Missing stable user identifier')
+  }
   const code = await issueAuthorizationCode({
     client_id: client.client_id,
     redirect_uri: redirectUri,

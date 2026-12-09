@@ -20,9 +20,12 @@ if (missingEnv.length > 0) {
 
 const requireEnv = (key: (typeof requiredEnv)[number]) => env[key] as string
 
-const allowedEmails = env.ALLOWED_EMAILS
-  ? env.ALLOWED_EMAILS.split(',').map((email: string) => email.trim())
-  : []
+const allowedEmails = new Set(
+  (env.ALLOWED_EMAILS || '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+)
 
 const isAllowedRedirectHost = (hostname: string) => {
   const cookieDomain = env.COOKIE_DOMAIN?.replace(/^\./, '')
@@ -41,24 +44,28 @@ export const { handle, signIn, signOut } = createAuth({
     Google({ clientId: requireEnv('GOOGLE_ID'), clientSecret: requireEnv('GOOGLE_SECRET') }),
   ],
   callbacks: {
-    async signIn({ user }: { user: any }) {
-      if (
-        allowedEmails.length > 0 &&
-        user.email &&
-        !allowedEmails.includes(user.email)
-      ) {
-        return false // Or throw Error('AccessDenied')
+    async signIn({ user }: { user: { email?: string | null } }) {
+      if (allowedEmails.size > 0) {
+        const email = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : ''
+        if (!email || !allowedEmails.has(email)) {
+          return false
+        }
       }
       return true
     },
     async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
-      if (url.startsWith('/')) return `${baseUrl}${url}`
+      if (url.startsWith('/') && !url.startsWith('//')) return `${baseUrl}${url}`
 
       try {
         const targetUrl = new URL(url)
+        const isAllowedProtocol =
+          targetUrl.protocol === 'https:' || (dev && targetUrl.protocol === 'http:')
 
-        if (targetUrl.origin === baseUrl) return url
-        if (isAllowedRedirectHost(targetUrl.hostname)) return url
+        if (!isAllowedProtocol) return baseUrl
+
+        if (targetUrl.origin === baseUrl || isAllowedRedirectHost(targetUrl.hostname)) {
+          return url
+        }
       } catch {
         return baseUrl
       }

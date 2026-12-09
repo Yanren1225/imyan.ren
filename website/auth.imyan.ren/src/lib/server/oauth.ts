@@ -32,8 +32,22 @@ export interface AccessTokenPayload {
   exp: number
 }
 
-const CODE_TTL_SEC = 60
+const CODE_TTL_SEC = 30
 const ACCESS_TOKEN_TTL_SEC = 3600
+
+export const SUPPORTED_SCOPES = ['openid', 'profile', 'email'] as const
+const SUPPORTED_SCOPE_SET = new Set<string>(SUPPORTED_SCOPES)
+
+export function parseAndValidateScope(raw: string | null): string | null {
+  const trimmed = raw?.trim()
+  if (!trimmed) return 'openid profile email'
+
+  const tokens = Array.from(new Set(trimmed.split(/\s+/).filter(Boolean)))
+  if (tokens.length === 0) return null
+  if (tokens.some((token) => !SUPPORTED_SCOPE_SET.has(token))) return null
+
+  return tokens.join(' ')
+}
 
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = ''

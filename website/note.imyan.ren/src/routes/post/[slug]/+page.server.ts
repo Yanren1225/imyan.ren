@@ -11,8 +11,14 @@ export const load: PageServerLoad = async ({ params }) => {
     throw error(404, 'Post not found')
   }
 
+  const publicPosts = await getPosts()
+  const hasPublicCategory = publicPosts.some(
+    (p) => p.category === post.category,
+  )
+
   return {
     post,
+    hasPublicCategory,
   }
 }
 

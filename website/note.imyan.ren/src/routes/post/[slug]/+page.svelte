@@ -8,6 +8,9 @@
 
 <svelte:head>
   <title>{data.post.title} - {i18n.t.title}</title>
+  {#if data.post.hidden}
+    <meta name="robots" content="noindex, nofollow" />
+  {/if}
 </svelte:head>
 
 <div class="post-container">
@@ -32,9 +35,14 @@
         </div>
         <div class="meta-line">
           <span class="meta-label">Category:</span>
-          <a href="/category/{data.post.category}" class="meta-link"
-            >{data.post.category}</a
-          >
+          {#if data.hasPublicCategory}
+            <a
+              href="/category/{encodeURIComponent(data.post.category)}"
+              class="meta-link">{data.post.category}</a
+            >
+          {:else}
+            <span class="meta-value">{data.post.category}</span>
+          {/if}
         </div>
         <div class="meta-line separator">---</div>
       </div>
