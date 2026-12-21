@@ -1,4 +1,4 @@
-import { clearOAuthSession } from '@yanren/auth'
+import { clearOAuthSession } from '@yanren/auth/oauth-client'
 import { getR2Config } from '$lib/server/r2'
 import { fail, redirect } from '@sveltejs/kit'
 import type { PageServerLoad, Actions } from './$types'

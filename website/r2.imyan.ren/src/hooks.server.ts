@@ -1,4 +1,4 @@
-import { createOAuthClientHandle } from '@yanren/auth'
+import { createOAuthClientHandle } from '@yanren/auth/oauth-client'
 import { env } from '$env/dynamic/private'
 import { dev } from '$app/environment'
 import type { Handle } from '@sveltejs/kit'
