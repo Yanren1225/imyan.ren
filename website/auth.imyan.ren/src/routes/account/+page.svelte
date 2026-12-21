@@ -6,7 +6,7 @@
     startRegistration,
     WebAuthnError,
   } from '@simplewebauthn/browser'
-  import { HoverCard } from '@yanren/common'
+  import { HoverCard, Terminal, TerminalCursor, TerminalPrompt } from '@yanren/common'
   import type { PageData } from './$types'
 
   type PasskeyItem = PageData['passkeys'][number]
@@ -35,7 +35,7 @@
   })
 
   function formatTimestamp(ts: number | null): string {
-    if (!ts) return 'Never'
+    if (!ts) return 'never'
     return new Intl.DateTimeFormat('en-CA', {
       year: 'numeric',
       month: '2-digit',
@@ -49,15 +49,15 @@
   function formatTransport(t: string): string {
     switch (t) {
       case 'internal':
-        return 'Built-in'
+        return 'built-in'
       case 'hybrid':
-        return 'Phone / QR'
+        return 'phone/qr'
       case 'usb':
-        return 'USB'
+        return 'usb'
       case 'nfc':
-        return 'NFC'
+        return 'nfc'
       case 'ble':
-        return 'Bluetooth'
+        return 'ble'
       default:
         return t
     }
@@ -227,293 +227,561 @@
   }
 </script>
 
-<div class="min-h-screen w-full flex items-start justify-center px-4 py-12 sm:py-16">
-  <div class="w-full max-w-2xl flex flex-col gap-6">
-    <!-- Account header card -->
-    <section
-      class="border border-[var(--c-border)] bg-[var(--c-card-bg)] backdrop-blur p-6 rounded-lg shadow-2xl relative overflow-hidden"
-    >
-      <div
-        class="absolute top-0 left-0 w-full h-1"
-        style="background: linear-gradient(to right, #3b82f6, #a855f7)"
-      ></div>
+<div class="account-page">
+  <!-- Session / Account Terminal -->
+  <Terminal>
+    <TerminalPrompt hostname="root@auth.imyan.ren:~$">whoami</TerminalPrompt>
 
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-4 min-w-0">
-          {#if data.user.image}
-            <img
-              src={data.user.image}
-              alt={data.user.name}
-              class="w-12 h-12 rounded-full object-cover border border-[var(--c-border)] shrink-0"
-            />
-          {:else}
-            <div
-              class="w-12 h-12 rounded-full border border-[var(--c-border)] bg-[var(--c-bg-soft)] flex items-center justify-center text-lg font-mono uppercase shrink-0"
-            >
-              {data.user.name.slice(0, 1)}
-            </div>
-          {/if}
+    <div class="command-output profile-row">
+      {#if data.user.image}
+        <img src={data.user.image} alt={data.user.name} class="avatar" />
+      {:else}
+        <div class="avatar avatar-fallback">{data.user.name.slice(0, 1)}</div>
+      {/if}
 
-          <div class="min-w-0">
-            <h1 class="text-lg font-bold tracking-wide text-[var(--c-text)] truncate">
-              {data.user.name}
-            </h1>
-            <p class="text-xs font-mono text-gray-400 truncate">{data.user.email}</p>
-            <p class="text-[10px] font-mono text-gray-500 mt-1 uppercase tracking-widest">
-              RP ID: <span class="text-[var(--c-text)] op-75">{data.rpID}</span>
-            </p>
-          </div>
+      <div class="profile-meta">
+        <div class="profile-name">{data.user.name}</div>
+        <div class="profile-detail">{data.user.email}</div>
+        <div class="profile-detail">rp_id: <span class="highlight">{data.rpID}</span></div>
+      </div>
+    </div>
+
+    <TerminalPrompt hostname="root@auth.imyan.ren:~$">
+      <button
+        type="button"
+        onclick={() => signOut({ redirectTo: '/' })}
+        class="logout-cmd"
+      >logout</button>
+      <TerminalCursor />
+    </TerminalPrompt>
+  </Terminal>
+
+  <!-- Passkeys Management -->
+  <Terminal>
+    <TerminalPrompt hostname="root@auth.imyan.ren:~$">
+      passkeys --list
+    </TerminalPrompt>
+
+    <div class="command-output">
+      {#if data.dbConfigured}
+        Found {passkeys.length} registered {passkeys.length === 1 ? 'passkey' : 'passkeys'}.
+      {:else}
+        Storage unavailable.
+      {/if}
+    </div>
+
+    {#if !data.dbConfigured}
+      <div class="notice notice-warn" role="alert">
+        D1 binding <code>DB</code> is not configured yet. Bind <code>auth-passkeys</code> as
+        <code>DB</code> in Cloudflare Pages (Settings → Functions → D1 database bindings) and redeploy.
+      </div>
+    {:else}
+      {#if !webAuthnSupported}
+        <div class="notice notice-warn">
+          This browser does not support WebAuthn / Passkeys.
         </div>
+      {/if}
 
+      <form onsubmit={handleAddPasskey} class="add-form">
+        <input
+          type="text"
+          bind:value={newLabel}
+          maxlength="64"
+          placeholder="Device label (e.g. MacBook Touch ID)"
+          aria-label="Passkey device label"
+          class="term-input"
+        />
         <HoverCard
           as="button"
-          type="button"
-          enableTopBar={false}
-          onclick={() => signOut({ redirectTo: '/' })}
-          class="flex items-center justify-center gap-2 px-4 py-2 text-xs font-mono uppercase tracking-wider cursor-pointer shrink-0"
+          type="submit"
+          disabled={adding || !webAuthnSupported}
+          class="add-btn"
         >
-          <svg
-            class="w-3.5 h-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" x2="9" y1="12" y2="12" />
-          </svg>
-          <span>Sign Out</span>
+          <span>{adding ? 'waiting...' : '+ add passkey'}</span>
         </HoverCard>
-      </div>
-    </section>
+      </form>
 
-    <!-- Passkeys management card -->
-    <section
-      class="border border-[var(--c-border)] bg-[var(--c-card-bg)] backdrop-blur p-6 rounded-lg shadow-2xl"
-    >
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-        <div>
-          <h2 class="text-base font-bold tracking-wider text-[var(--c-text)] uppercase">
-            Passkeys
-          </h2>
-          <p class="text-xs text-gray-400 mt-0.5">
-            Sign in with Touch ID, Face ID, security keys, or your password manager.
-          </p>
-        </div>
-        <span class="text-[11px] font-mono text-gray-500 uppercase tracking-wider shrink-0">
-          {passkeys.length} Registered
-        </span>
-      </div>
-
-      {#if !data.dbConfigured}
+      {#if statusMessage}
         <div
-          class="border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-mono rounded p-4 leading-relaxed"
+          role={statusMessage.kind === 'error' ? 'alert' : 'status'}
+          class="notice {statusMessage.kind === 'error' ? 'notice-error' : 'notice-success'}"
         >
-          D1 binding <code class="px-1 py-0.5 bg-black/10 dark:bg-black/30 rounded">DB</code> is not configured yet.
-          Create a Cloudflare D1 database, apply <code class="px-1 py-0.5 bg-black/10 dark:bg-black/30 rounded">schema.sql</code>,
-          and bind it as <code class="px-1 py-0.5 bg-black/10 dark:bg-black/30 rounded">DB</code> in Cloudflare Pages /
-          <code class="px-1 py-0.5 bg-black/10 dark:bg-black/30 rounded">wrangler.toml</code>.
+          {statusMessage.text}
+        </div>
+      {/if}
+
+      {#if passkeys.length === 0}
+        <div class="empty-state">
+          No passkeys registered yet. Add one above for faster sign-in.
         </div>
       {:else}
-        {#if !webAuthnSupported}
-          <div
-            class="border border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs font-mono rounded p-3 mb-4"
-          >
-            This browser does not support WebAuthn / Passkeys.
-          </div>
-        {/if}
-
-        <form onsubmit={handleAddPasskey} class="flex flex-col sm:flex-row gap-3 mb-5">
-          <input
-            type="text"
-            bind:value={newLabel}
-            maxlength="64"
-            placeholder="Device label (e.g. MacBook Touch ID)"
-            aria-label="Passkey device label"
-            class="flex-1 min-w-0 px-3 py-2.5 text-sm bg-[var(--c-bg-soft)] border border-[var(--c-border)] rounded text-[var(--c-text)] placeholder:text-gray-500 focus:outline-none focus:border-[var(--c-neon)] transition-colors"
-          />
-          <HoverCard
-            as="button"
-            type="submit"
-            disabled={adding || !webAuthnSupported}
-            class="flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-medium cursor-pointer whitespace-nowrap disabled:op-60 disabled:cursor-not-allowed shrink-0"
-          >
-            <svg
-              class="w-4 h-4 shrink-0"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="12" x2="12" y1="5" y2="19" />
-              <line x1="5" x2="19" y1="12" y2="12" />
-            </svg>
-            <span>{adding ? 'Waiting...' : 'Add Passkey'}</span>
-          </HoverCard>
-        </form>
-
-        {#if statusMessage}
-          <div
-            role={statusMessage.kind === 'error' ? 'alert' : 'status'}
-            class="text-xs font-mono px-3 py-2 rounded mb-4 border {statusMessage.kind === 'error'
-              ? 'text-red-600 dark:text-red-400 border-red-500/30 bg-red-500/10'
-              : 'text-emerald-700 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10'}"
-          >
-            {statusMessage.text}
-          </div>
-        {/if}
-
-        {#if passkeys.length === 0}
-          <div
-            class="border border-dashed border-[var(--c-border)] rounded p-6 text-center text-xs font-mono text-gray-400"
-          >
-            No passkeys registered yet. Add one above for faster sign-in.
-          </div>
-        {:else}
-          <ul class="flex flex-col gap-3 list-none p-0 m-0">
-            {#each passkeys as item (item.id)}
-              <li
-                class="border border-[var(--c-border)] bg-[var(--c-bg-soft)] rounded p-4 flex flex-col gap-3"
-              >
-                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div class="min-w-0 flex-1">
-                    {#if editingId === item.id}
-                      <form
-                        onsubmit={(e) => {
-                          e.preventDefault()
-                          saveRename(item.id)
-                        }}
-                        class="flex items-center gap-2"
-                      >
-                        <input
-                          type="text"
-                          bind:value={editingLabel}
-                          maxlength="64"
-                          aria-label="New passkey label"
-                          class="flex-1 min-w-0 px-2.5 py-1 text-sm bg-[var(--c-bg)] border border-[var(--c-neon)] rounded text-[var(--c-text)] focus:outline-none"
-                        />
-                        <button
-                          type="submit"
-                          disabled={savingId === item.id || !editingLabel.trim()}
-                          class="px-2.5 py-1 text-xs font-mono border border-[var(--c-neon)] text-[var(--c-neon)] rounded bg-transparent cursor-pointer disabled:op-50"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="button"
-                          onclick={cancelRename}
-                          class="px-2.5 py-1 text-xs font-mono border border-[var(--c-border)] text-gray-400 rounded bg-transparent cursor-pointer hover:text-[var(--c-text)]"
-                        >
-                          Cancel
-                        </button>
-                      </form>
-                    {:else}
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-sm font-medium text-[var(--c-text)] break-words">
-                          {item.label}
-                        </span>
-                        <span
-                          class="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--c-border)] text-gray-400"
-                        >
-                          {item.backedUp ? 'Synced' : item.deviceType === 'multiDevice' ? 'Multi-device' : 'Device-bound'}
-                        </span>
-                        {#each item.transports as t}
-                          <span
-                            class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/15 text-gray-400"
-                          >
-                            {formatTransport(t)}
-                          </span>
-                        {/each}
-                      </div>
-                    {/if}
-
-                    <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-gray-500">
-                      <span>Added: {formatTimestamp(item.createdAt)}</span>
-                      <span>Last used: {formatTimestamp(item.lastUsedAt)}</span>
-                    </div>
+        <ul class="passkey-list">
+          {#each passkeys as item (item.id)}
+            <li class="passkey-item">
+              <div class="passkey-main">
+                {#if editingId === item.id}
+                  <form
+                    onsubmit={(e) => {
+                      e.preventDefault()
+                      saveRename(item.id)
+                    }}
+                    class="rename-form"
+                  >
+                    <input
+                      type="text"
+                      bind:value={editingLabel}
+                      maxlength="64"
+                      aria-label="New passkey label"
+                      class="term-input term-input-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={savingId === item.id || !editingLabel.trim()}
+                      class="cmd-btn cmd-btn-accent"
+                    >
+                      save
+                    </button>
+                    <button type="button" onclick={cancelRename} class="cmd-btn">
+                      cancel
+                    </button>
+                  </form>
+                {:else}
+                  <div class="passkey-title-row">
+                    <span class="passkey-label">{item.label}</span>
+                    <span class="tag">
+                      {item.backedUp
+                        ? 'synced'
+                        : item.deviceType === 'multiDevice'
+                          ? 'multi-device'
+                          : 'device-bound'}
+                    </span>
+                    {#each item.transports as t}
+                      <span class="tag tag-muted">{formatTransport(t)}</span>
+                    {/each}
                   </div>
+                {/if}
 
-                  {#if editingId !== item.id}
-                    <div class="flex items-center gap-2 shrink-0">
-                      {#if confirmDeleteId === item.id}
-                        <span class="text-[11px] font-mono text-red-600 dark:text-red-400 mr-1">Remove?</span>
-                        <button
-                          type="button"
-                          disabled={deletingId === item.id}
-                          onclick={() => removePasskey(item.id)}
-                          class="px-2.5 py-1 text-xs font-mono border border-red-500/60 bg-red-500/15 text-red-600 dark:text-red-400 rounded cursor-pointer hover:bg-red-500/25 disabled:op-50"
-                        >
-                          {deletingId === item.id ? '...' : 'Confirm'}
-                        </button>
-                        <button
-                          type="button"
-                          onclick={() => (confirmDeleteId = null)}
-                          class="px-2.5 py-1 text-xs font-mono border border-[var(--c-border)] text-gray-400 rounded bg-transparent cursor-pointer hover:text-[var(--c-text)]"
-                        >
-                          Cancel
-                        </button>
-                      {:else}
-                        <button
-                          type="button"
-                          onclick={() => startRename(item)}
-                          class="px-2.5 py-1 text-xs font-mono border border-[var(--c-border)] text-gray-400 rounded bg-transparent cursor-pointer hover:text-[var(--c-text)] hover:border-[var(--c-text)] transition-colors"
-                        >
-                          Rename
-                        </button>
-                        <button
-                          type="button"
-                          onclick={() => {
-                            confirmDeleteId = item.id
-                            editingId = null
-                          }}
-                          class="px-2.5 py-1 text-xs font-mono border border-red-500/30 text-red-600/90 dark:text-red-400/90 rounded bg-transparent cursor-pointer hover:border-red-500/70 hover:bg-red-500/10 transition-colors"
-                        >
-                          Remove
-                        </button>
-                      {/if}
-                    </div>
+                <div class="passkey-meta">
+                  <span>added: {formatTimestamp(item.createdAt)}</span>
+                  <span>last_used: {formatTimestamp(item.lastUsedAt)}</span>
+                </div>
+              </div>
+
+              {#if editingId !== item.id}
+                <div class="passkey-actions">
+                  {#if confirmDeleteId === item.id}
+                    <span class="confirm-text">remove?</span>
+                    <button
+                      type="button"
+                      disabled={deletingId === item.id}
+                      onclick={() => removePasskey(item.id)}
+                      class="cmd-btn cmd-btn-danger"
+                    >
+                      {deletingId === item.id ? '...' : 'confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      onclick={() => (confirmDeleteId = null)}
+                      class="cmd-btn"
+                    >
+                      cancel
+                    </button>
+                  {:else}
+                    <button type="button" onclick={() => startRename(item)} class="cmd-btn">
+                      rename
+                    </button>
+                    <button
+                      type="button"
+                      onclick={() => {
+                        confirmDeleteId = item.id
+                        editingId = null
+                      }}
+                      class="cmd-btn cmd-btn-danger-outline"
+                    >
+                      remove
+                    </button>
                   {/if}
                 </div>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-
-        <p class="mt-4 text-[11px] font-mono text-gray-500">
-          GitHub and Google remain available as backup sign-in methods if you remove all passkeys.
-        </p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
       {/if}
-    </section>
 
-    <!-- Connected sites -->
-    <section
-      class="border border-[var(--c-border)] bg-[var(--c-card-bg)] backdrop-blur p-5 rounded-lg"
-    >
-      <h2 class="text-xs font-mono uppercase tracking-widest text-gray-400 mb-3">
-        Quick Access
-      </h2>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {#each data.sites as site (site.url)}
-          <HoverCard
-            as="a"
-            href={site.url}
-            enableTopBar={false}
-            class="flex flex-col gap-0.5 p-3"
-          >
-            <span class="text-xs font-mono font-medium text-[var(--c-text)] truncate">
-              {site.name}
-            </span>
-            <span class="text-[10px] text-gray-500 truncate">{site.desc}</span>
-          </HoverCard>
-        {/each}
-      </div>
-    </section>
-  </div>
+      <p class="backup-note">
+        GitHub and Google remain available as backup sign-in methods.
+      </p>
+    {/if}
+  </Terminal>
+
+  <!-- Quick Access -->
+  <section class="sites-section" aria-label="Quick Access">
+    <h2 class="section-heading">services</h2>
+    <div class="sites-grid">
+      {#each data.sites as site (site.url)}
+        <HoverCard as="a" href={site.url} class="site-card">
+          <span class="site-name">{site.name}</span>
+          <span class="site-desc">{site.desc}</span>
+        </HoverCard>
+      {/each}
+    </div>
+  </section>
 </div>
+
+<style>
+  .account-page {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding-bottom: 1rem;
+  }
+
+  .command-output {
+    font-size: 0.85rem;
+    opacity: 0.78;
+    word-break: normal;
+  }
+
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    opacity: 1;
+  }
+
+  .avatar {
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+    border: 1px solid var(--c-border);
+    flex-shrink: 0;
+  }
+
+  .avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--c-bg-soft);
+    font-size: 1.1rem;
+    text-transform: uppercase;
+  }
+
+  .profile-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .profile-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--c-text);
+  }
+
+  .profile-detail {
+    font-size: 0.8rem;
+    opacity: 0.68;
+    word-break: break-all;
+  }
+
+  .highlight {
+    color: var(--c-terminal-highlight);
+  }
+
+  .logout-cmd {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: #ff3c3c;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
+  }
+
+  .logout-cmd:hover,
+  .logout-cmd:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .add-form {
+    display: flex;
+    gap: 0.75rem;
+    align-items: stretch;
+  }
+
+  .term-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.85rem;
+    background: var(--c-bg-soft);
+    border: 1px solid var(--c-border);
+    border-radius: 0;
+    color: var(--c-text);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .term-input:focus {
+    border-color: var(--c-neon);
+  }
+
+  .term-input-sm {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  :global(.add-btn) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.15rem;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    cursor: pointer;
+    flex-shrink: 0;
+    word-break: normal;
+  }
+
+  :global(.add-btn:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .notice {
+    padding: 0.75rem 0.9rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    word-break: normal;
+    border: 1px solid var(--c-border);
+  }
+
+  .notice code {
+    padding: 0.1rem 0.35rem;
+    background: var(--c-bg-soft);
+    border: 1px solid var(--c-grid);
+  }
+
+  .notice-warn {
+    color: var(--c-terminal-hostname);
+    border-color: color-mix(in srgb, var(--c-terminal-hostname) 45%, transparent);
+    background: color-mix(in srgb, var(--c-terminal-hostname) 8%, transparent);
+  }
+
+  .notice-error {
+    color: #ff3c3c;
+    border-color: color-mix(in srgb, #ff3c3c 45%, transparent);
+    background: color-mix(in srgb, #ff3c3c 8%, transparent);
+  }
+
+  .notice-success {
+    color: var(--c-neon);
+    border-color: color-mix(in srgb, var(--c-neon) 45%, transparent);
+    background: color-mix(in srgb, var(--c-neon) 8%, transparent);
+  }
+
+  .empty-state {
+    padding: 2rem 1rem;
+    text-align: center;
+    border: 1px dashed var(--c-border);
+    font-size: 0.82rem;
+    opacity: 0.6;
+    word-break: normal;
+  }
+
+  .passkey-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .passkey-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--c-grid);
+    background: var(--c-bg-soft);
+    word-break: normal;
+  }
+
+  .passkey-main {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .passkey-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .passkey-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--c-text);
+  }
+
+  .tag {
+    padding: 0.1rem 0.4rem;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--c-border);
+    color: var(--c-terminal-highlight);
+  }
+
+  .tag-muted {
+    color: var(--c-text);
+    opacity: 0.58;
+    border-color: var(--c-grid);
+  }
+
+  .passkey-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    font-size: 0.74rem;
+    opacity: 0.58;
+  }
+
+  .rename-form {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .passkey-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .confirm-text {
+    font-size: 0.74rem;
+    color: #ff3c3c;
+  }
+
+  .cmd-btn {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--c-border);
+    background: transparent;
+    color: var(--c-text);
+    opacity: 0.75;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: opacity 0.15s, border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+
+  .cmd-btn:hover,
+  .cmd-btn:focus-visible {
+    opacity: 1;
+    border-color: var(--c-text);
+  }
+
+  .cmd-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .cmd-btn-accent {
+    color: var(--c-neon);
+    border-color: var(--c-neon);
+    opacity: 1;
+  }
+
+  .cmd-btn-danger-outline {
+    color: #ff3c3c;
+    border-color: color-mix(in srgb, #ff3c3c 35%, transparent);
+  }
+
+  .cmd-btn-danger-outline:hover,
+  .cmd-btn-danger-outline:focus-visible {
+    border-color: #ff3c3c;
+    background: color-mix(in srgb, #ff3c3c 10%, transparent);
+  }
+
+  .cmd-btn-danger {
+    color: #ff3c3c;
+    border-color: #ff3c3c;
+    background: color-mix(in srgb, #ff3c3c 12%, transparent);
+    opacity: 1;
+  }
+
+  .backup-note {
+    margin: 0;
+    font-size: 0.74rem;
+    opacity: 0.5;
+    word-break: normal;
+  }
+
+  .sites-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .section-heading {
+    margin: 0;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0.6;
+  }
+
+  .sites-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.75rem;
+  }
+
+  :global(.site-card) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.9rem 1rem;
+    font-family: 'Fira Code', 'Consolas', monospace;
+  }
+
+  .site-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--c-text);
+  }
+
+  .site-desc {
+    font-size: 0.74rem;
+    opacity: 0.58;
+  }
+
+  @media (max-width: 600px) {
+    .add-form {
+      flex-direction: column;
+    }
+
+    .passkey-item {
+      flex-direction: column;
+    }
+
+    .passkey-actions {
+      align-self: flex-end;
+    }
+  }
+</style>

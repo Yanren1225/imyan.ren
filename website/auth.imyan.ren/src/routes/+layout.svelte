@@ -2,7 +2,7 @@
   import '../app.css'
   import 'virtual:uno.css'
   import { page } from '$app/state'
-  import { GeekCursor, SiteHead, ThemeSwitcher } from '@yanren/common'
+  import { Footer, GeekCursor, SiteHead } from '@yanren/common'
   import favicon from '$lib/assets/favicon.svg'
 
   let { children } = $props()
@@ -20,21 +20,10 @@
 
 <GeekCursor />
 
-<div class="theme-switcher-wrapper">
-  <ThemeSwitcher />
-</div>
-
 <div class="app-layout">
   <main>
     {@render children()}
   </main>
-</div>
 
-<style>
-  .theme-switcher-wrapper {
-    position: fixed;
-    top: max(0.75rem, env(safe-area-inset-top));
-    right: 1rem;
-    z-index: 10;
-  }
-</style>
+  <Footer author="Yanren" hasTravelling={false} showThemeSwitcher />
+</div>

@@ -6,7 +6,7 @@
     startAuthentication,
     WebAuthnError,
   } from '@simplewebauthn/browser'
-  import { HoverCard } from '@yanren/common'
+  import { HoverCard, Terminal, TerminalPrompt } from '@yanren/common'
   import type { PageData } from './$types'
 
   let { data }: { data: PageData } = $props()
@@ -85,175 +85,308 @@
   }
 </script>
 
-<div class="min-h-[calc(100vh-8vh)] w-full flex items-center justify-center px-4 py-8">
-  <div
-    class="border border-[var(--c-border)] bg-[var(--c-card-bg)] backdrop-blur p-8 rounded-lg shadow-2xl max-w-sm w-full relative overflow-hidden"
-  >
-    <div
-      class="absolute top-0 left-0 w-full h-1"
-      style="background: linear-gradient(to right, #3b82f6, #a855f7)"
-    ></div>
+<div class="auth-page">
+  <div class="auth-shell">
+    <Terminal>
+      {#if data.user}
+        <TerminalPrompt hostname="root@auth.imyan.ren:~$" showCursor>
+          session --status
+        </TerminalPrompt>
 
-    {#if data.user}
-      <div class="mb-6 text-center">
-        <h1 class="text-2xl font-bold tracking-wider mb-2 text-[var(--c-text)]">
-          SESSION ACTIVE
-        </h1>
-        <p class="text-xs text-gray-400 uppercase tracking-widest">
-          Signed in as
-        </p>
-      </div>
-
-      <div
-        class="flex items-center gap-3 p-3 mb-6 border border-[var(--c-border)] bg-[var(--c-bg-soft)] rounded"
-      >
-        {#if data.user.image}
-          <img
-            src={data.user.image}
-            alt={data.user.name || data.user.email || 'User avatar'}
-            class="w-10 h-10 rounded-full object-cover border border-[var(--c-border)] shrink-0"
-          />
-        {:else}
-          <div
-            class="w-10 h-10 rounded-full border border-[var(--c-border)] flex items-center justify-center text-sm font-mono uppercase shrink-0"
-          >
-            {(data.user.name || data.user.email || '?').slice(0, 1)}
-          </div>
-        {/if}
-        <div class="min-w-0">
-          <div class="text-sm font-medium truncate text-[var(--c-text)]">
-            {data.user.name || 'Authorized User'}
-          </div>
-          {#if data.user.email}
-            <div class="text-xs font-mono text-gray-400 truncate">{data.user.email}</div>
+        <div class="profile-row">
+          {#if data.user.image}
+            <img
+              src={data.user.image}
+              alt={data.user.name || data.user.email || 'User avatar'}
+              class="avatar"
+            />
+          {:else}
+            <div class="avatar avatar-fallback">
+              {(data.user.name || data.user.email || '?').slice(0, 1)}
+            </div>
           {/if}
+          <div class="profile-meta">
+            <div class="profile-name">{data.user.name || 'Authorized User'}</div>
+            {#if data.user.email}
+              <div class="profile-email">{data.user.email}</div>
+            {/if}
+          </div>
         </div>
-      </div>
 
-      <div class="flex flex-col gap-3">
-        <HoverCard
-          as="a"
-          href={data.callbackUrl}
-          class="flex items-center justify-center gap-2 p-3 w-full text-sm font-medium"
-        >
-          <span>Continue</span>
-          <svg
-            class="w-4 h-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M5 12h14" />
-            <path d="m12 5 7 7-7 7" />
-          </svg>
-        </HoverCard>
-
-        <HoverCard
-          as="a"
-          href="/account"
-          enableTopBar={false}
-          class="flex items-center justify-center gap-2 p-2.5 w-full text-xs font-mono uppercase tracking-wider op-80"
-        >
-          Manage Account &amp; Passkeys
-        </HoverCard>
-
-        <button
-          type="button"
-          onclick={() => signOut({ redirectTo: window.location.href })}
-          class="mt-1 text-xs font-mono text-gray-400 hover:text-[var(--c-text)] transition-colors cursor-pointer bg-transparent border-0 py-1"
-        >
-          Switch account / Sign out
-        </button>
-      </div>
-    {:else}
-      <div class="mb-8 text-center">
-        <h1 class="text-2xl font-bold tracking-wider mb-2 text-[var(--c-text)]">
-          SYSTEM ACCESS
-        </h1>
-        <p class="text-xs text-gray-400 uppercase tracking-widest">
-          Authentication Required
-        </p>
-      </div>
-
-      <div class="flex flex-col gap-4">
-        {#if passkeySupported && data.passkeyAvailable}
+        <div class="actions">
           <HoverCard
-            as="button"
-            type="button"
-            onclick={handlePasskeyLogin}
-            disabled={passkeyLoading}
-            class="group flex items-center justify-center gap-3 p-3 w-full cursor-pointer disabled:op-60 disabled:cursor-wait"
+            as="a"
+            href={data.callbackUrl}
+            class="auth-btn"
           >
+            <span>Continue</span>
             <svg
-              class="w-5 h-5 op-85 group-hover:op-100 transition-opacity shrink-0"
+              class="icon"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="1.8"
+              stroke-width="2"
               stroke-linecap="round"
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <circle cx="8" cy="15" r="4" />
-              <path d="m10.85 12.15 8.15-8.15" />
-              <path d="m16 7 2 2" />
-              <path d="m18.5 4.5 2 2" />
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
             </svg>
-            <span class="text-sm font-medium">
-              {passkeyLoading ? 'Verifying Passkey...' : 'Login via Passkey'}
-            </span>
           </HoverCard>
 
-          {#if passkeyError}
-            <p
-              role="alert"
-              class="text-xs font-mono text-red-600 dark:text-red-400 border border-red-500/30 bg-red-500/10 px-3 py-2 rounded"
+          <HoverCard
+            as="a"
+            href="/account"
+            enableTopBar={false}
+            class="auth-btn auth-btn-secondary"
+          >
+            Manage Account &amp; Passkeys
+          </HoverCard>
+
+          <button
+            type="button"
+            onclick={() => signOut({ redirectTo: window.location.href })}
+            class="text-action"
+          >
+            [switch account / logout]
+          </button>
+        </div>
+      {:else}
+        <TerminalPrompt hostname="root@auth.imyan.ren:~$" showCursor>
+          auth --login
+        </TerminalPrompt>
+
+        <p class="auth-hint">Authentication required to continue.</p>
+
+        <div class="actions">
+          {#if passkeySupported && data.passkeyAvailable}
+            <HoverCard
+              as="button"
+              type="button"
+              onclick={handlePasskeyLogin}
+              disabled={passkeyLoading}
+              class="auth-btn"
             >
-              {passkeyError}
-            </p>
+              <svg
+                class="icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="8" cy="15" r="4" />
+                <path d="m10.85 12.15 8.15-8.15" />
+                <path d="m16 7 2 2" />
+                <path d="m18.5 4.5 2 2" />
+              </svg>
+              <span>{passkeyLoading ? 'Verifying Passkey...' : 'Login via Passkey'}</span>
+            </HoverCard>
+
+            {#if passkeyError}
+              <p role="alert" class="notice notice-error">{passkeyError}</p>
+            {/if}
+
+            <div class="divider"><span>or</span></div>
           {/if}
 
-          <div class="flex items-center gap-3 my-0.5">
-            <div class="h-px flex-1 bg-[var(--c-border)]"></div>
-            <span class="text-[10px] font-mono uppercase tracking-widest text-gray-500">or</span>
-            <div class="h-px flex-1 bg-[var(--c-border)]"></div>
-          </div>
-        {/if}
+          <HoverCard
+            as="button"
+            type="button"
+            onclick={() => signIn('github', { redirectTo: data.callbackUrl })}
+            class="auth-btn"
+          >
+            <span class="i-simple-icons-github text-lg op-85"></span>
+            <span>Login via GitHub</span>
+          </HoverCard>
 
-        <HoverCard
-          as="button"
-          type="button"
-          onclick={() => signIn('github', { redirectTo: data.callbackUrl })}
-          class="group flex items-center justify-center gap-3 p-3 w-full cursor-pointer"
-        >
-          <span
-            class="i-simple-icons-github text-xl op-80 group-hover:op-100 transition-opacity"
-          ></span>
-          <span class="text-sm font-medium">Login via GitHub</span>
-        </HoverCard>
+          <HoverCard
+            as="button"
+            type="button"
+            onclick={() => signIn('google', { redirectTo: data.callbackUrl })}
+            class="auth-btn"
+          >
+            <span class="i-simple-icons-google text-lg op-85"></span>
+            <span>Login via Google</span>
+          </HoverCard>
+        </div>
+      {/if}
 
-        <HoverCard
-          as="button"
-          type="button"
-          onclick={() => signIn('google', { redirectTo: data.callbackUrl })}
-          class="group flex items-center justify-center gap-3 p-3 w-full cursor-pointer"
-        >
-          <span
-            class="i-simple-icons-google text-xl op-80 group-hover:op-100 transition-opacity"
-          ></span>
-          <span class="text-sm font-medium">Login via Google</span>
-        </HoverCard>
+      <div class="session-meta">
+        SESSION_ID: <span>{sessionId || '------'}</span>
       </div>
-    {/if}
-
-    <div class="mt-8 text-center">
-      <p class="text-[10px] text-gray-600">
-        SESSION ID: <span class="font-mono text-gray-500">{sessionId}</span>
-      </p>
-    </div>
+    </Terminal>
   </div>
 </div>
+
+<style>
+  .auth-page {
+    width: 100%;
+    min-height: 60vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 0;
+  }
+
+  .auth-shell {
+    width: 100%;
+    max-width: 28rem;
+  }
+
+  .auth-hint {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.65;
+    word-break: normal;
+  }
+
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem;
+    border: 1px dashed var(--c-border);
+    background: var(--c-bg-soft);
+  }
+
+  .avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+    border: 1px solid var(--c-border);
+    flex-shrink: 0;
+  }
+
+  .avatar-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--c-card-bg);
+    font-size: 1rem;
+    text-transform: uppercase;
+  }
+
+  .profile-meta {
+    min-width: 0;
+  }
+
+  .profile-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .profile-email {
+    font-size: 0.78rem;
+    opacity: 0.65;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  :global(.auth-btn) {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.75rem 1rem;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.85rem;
+    cursor: pointer;
+    box-sizing: border-box;
+    word-break: normal;
+  }
+
+  :global(.auth-btn:disabled) {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  :global(.auth-btn-secondary) {
+    font-size: 0.78rem;
+    opacity: 0.85;
+  }
+
+  .icon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    opacity: 0.5;
+  }
+
+  .divider::before,
+  .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    border-top: 1px dashed var(--c-border);
+  }
+
+  .notice {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    word-break: normal;
+    border: 1px solid var(--c-border);
+  }
+
+  .notice-error {
+    color: #ff3c3c;
+    border-color: color-mix(in srgb, #ff3c3c 45%, transparent);
+    background: color-mix(in srgb, #ff3c3c 8%, transparent);
+  }
+
+  .text-action {
+    align-self: center;
+    margin-top: 0.25rem;
+    padding: 0.25rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    opacity: 0.6;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: opacity 0.2s, color 0.2s;
+  }
+
+  .text-action:hover,
+  .text-action:focus-visible {
+    opacity: 1;
+    color: #ff3c3c;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .session-meta {
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--c-grid);
+    font-size: 0.7rem;
+    opacity: 0.45;
+    text-align: center;
+    letter-spacing: 0.06em;
+  }
+</style>
