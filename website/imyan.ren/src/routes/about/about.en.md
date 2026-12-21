@@ -1,4 +1,4 @@
-# Hey 👋, I'm Yanren
+# Hey, I'm Yanren
 
 Frontend, Flutter & Android developer based in China.
 Like tinkering with tech and occasionally building interesting things.
