@@ -428,8 +428,12 @@
           {#each data.loginLogs as log (log.id)}
             <li class="log-item">
               <div class="log-main">
-                <span class="tag log-method">{log.method}</span>
-                {#if log.passkeyLabel}
+                <span class="tag {log.method === 'oauth' ? 'log-method-oauth' : 'log-method'}">
+                  {log.method}
+                </span>
+                {#if log.target}
+                  <span class="log-label">→ {log.target}</span>
+                {:else if log.passkeyLabel}
                   <span class="log-label">{log.passkeyLabel}</span>
                 {/if}
                 <span class="log-device">{log.device}</span>
@@ -795,6 +799,11 @@
   .log-method {
     color: var(--c-neon);
     border-color: color-mix(in srgb, var(--c-neon) 45%, transparent);
+  }
+
+  .log-method-oauth {
+    color: var(--c-terminal-highlight);
+    border-color: color-mix(in srgb, var(--c-terminal-highlight) 45%, transparent);
   }
 
   .log-label {

@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS login_logs (
   email TEXT NOT NULL,
   method TEXT NOT NULL,
   passkey_label TEXT,
+  target TEXT,
   ip TEXT,
   country TEXT,
   user_agent TEXT,

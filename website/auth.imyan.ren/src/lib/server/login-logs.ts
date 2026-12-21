@@ -5,6 +5,7 @@ export interface LoginLogRow {
   email: string
   method: string
   passkey_label: string | null
+  target: string | null
   ip: string | null
   country: string | null
   user_agent: string | null
@@ -15,6 +16,7 @@ export interface PublicLoginLog {
   id: number
   method: string
   passkeyLabel: string | null
+  target: string | null
   ip: string | null
   country: string | null
   device: string
@@ -69,6 +71,7 @@ export async function recordLoginEvent(
     email: string
     method: string
     passkeyLabel?: string | null
+    target?: string | null
   },
 ): Promise<void> {
   if (!db) return
@@ -82,14 +85,15 @@ export async function recordLoginEvent(
   const userAgent = rawUa ? rawUa.slice(0, MAX_UA_LEN) : null
   const method = input.method.trim().toLowerCase() || 'unknown'
   const passkeyLabel = input.passkeyLabel?.trim() || null
+  const target = input.target?.trim() || null
 
   try {
     await db
       .prepare(
-        `INSERT INTO login_logs (email, method, passkey_label, ip, country, user_agent, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO login_logs (email, method, passkey_label, target, ip, country, user_agent, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .bind(email, method, passkeyLabel, ip, country, userAgent, now)
+      .bind(email, method, passkeyLabel, target, ip, country, userAgent, now)
       .run()
 
     // Keep only the latest entries per user so D1 usage stays minimal.
@@ -115,7 +119,7 @@ export async function listLoginLogs(
   const safeLimit = Math.max(1, Math.min(limit, MAX_LOGS_PER_USER))
   const res = await db
     .prepare(
-      `SELECT id, email, method, passkey_label, ip, country, user_agent, created_at
+      `SELECT id, email, method, passkey_label, target, ip, country, user_agent, created_at
        FROM login_logs
        WHERE email = ?
        ORDER BY created_at DESC, id DESC
@@ -128,6 +132,7 @@ export async function listLoginLogs(
     id: row.id,
     method: row.method,
     passkeyLabel: row.passkey_label,
+    target: row.target,
     ip: row.ip,
     country: row.country,
     device: summarizeUserAgent(row.user_agent),

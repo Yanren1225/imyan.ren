@@ -6,6 +6,8 @@ import {
   issueAuthorizationCode,
   parseAndValidateScope,
 } from '$lib/server/oauth'
+import { recordLoginEvent } from '$lib/server/login-logs'
+import { getDb } from '$lib/server/passkey'
 
 export const GET: RequestHandler = async (event) => {
   const { url } = event
@@ -72,6 +74,12 @@ export const GET: RequestHandler = async (event) => {
     email: session.user.email ?? undefined,
     name: session.user.name ?? undefined,
     picture: session.user.image ?? undefined,
+  })
+
+  await recordLoginEvent(getDb(event.platform), event.request, {
+    email: session.user.email || sub,
+    method: 'oauth',
+    target: client.name?.trim() || client.client_id,
   })
 
   const target = new URL(redirectUri)
