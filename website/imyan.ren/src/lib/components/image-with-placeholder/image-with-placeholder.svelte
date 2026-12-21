@@ -49,7 +49,7 @@
   style:--size={size + 'px'}
 >
   {#if isLoading}
-    <div class="img-placeholder-shim" out:fade={{ duration: 300 }}></div>
+    <div class="img-placeholder-shim" out:fade={{ duration: 180 }}></div>
   {/if}
 
   <img
@@ -75,6 +75,7 @@
 
 <style>
   .img-placeholder-container {
+    box-sizing: border-box;
     position: relative;
     overflow: hidden;
     display: block;
@@ -83,7 +84,7 @@
     width: var(--size);
     height: var(--size);
     border: 1px solid var(--c-grid);
-    transition: all 0.3s ease;
+    transition: border-color 0.16s ease;
   }
 
   .img-with-placeholder {
@@ -95,72 +96,38 @@
 
   .img-placeholder-shim {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-color: var(--c-bg-soft);
+    background-image: linear-gradient(
+      110deg,
+      transparent 25%,
+      color-mix(in srgb, var(--c-text) 7%, transparent) 50%,
+      transparent 75%
+    );
+    background-size: 220% 100%;
+    animation: img-shimmer 1.4s ease-in-out infinite;
     z-index: 1;
     pointer-events: none;
   }
 
-  /* HUD Corners */
-  .img-placeholder-shim::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    border: 2px solid transparent;
-    border-top-color: var(--c-neon);
-    border-bottom-color: var(--c-neon);
-    opacity: 0.8;
-    animation: bracket-pulse 1.5s infinite ease-in-out;
-    box-sizing: border-box;
-  }
-
-  /* Inner Scanning Line */
-  .img-placeholder-shim::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      rgb(0 255 0 / 0.1) 40%,
-      var(--c-neon) 50%,
-      rgb(0 255 0 / 0.1) 60%,
-      transparent 100%
-    );
-    background-size: 100% 200%;
-    animation: hud-scan 2s linear infinite;
-    opacity: 0.5;
-  }
-
-  @keyframes bracket-pulse {
-    0%,
-    100% {
-      transform: scale(0.9);
-      opacity: 0.5;
+  @keyframes img-shimmer {
+    from {
+      background-position: 120% 0;
     }
 
-    50% {
-      transform: scale(1);
-      opacity: 1;
+    to {
+      background-position: -120% 0;
     }
   }
 
-  @keyframes hud-scan {
-    0% {
-      background-position: 0% -100%;
+  @media (prefers-reduced-motion: reduce) {
+    .img-placeholder-container {
+      transition: none;
     }
 
-    100% {
-      background-position: 0% 200%;
+    .img-placeholder-shim {
+      animation: none;
+      background-image: none;
     }
   }
 

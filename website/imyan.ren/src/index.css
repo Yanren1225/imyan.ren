@@ -1,2 +1,12 @@
 @import '@yanren/common/styles/variables.css';
 @import '@yanren/common/styles/base.css';
+
+:root {
+  --layout-padding-top: clamp(1rem, 4vh, 2.75rem);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --layout-padding-top: env(safe-area-inset-top, 0px);
+  }
+}

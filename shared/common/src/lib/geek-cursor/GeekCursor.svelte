@@ -186,11 +186,11 @@
     clearHideNative()
 
     const computed = getComputedStyle(target).cursor
-    const isBlocked =
-      Boolean(target.closest(BLOCKED)) || computed === 'not-allowed'
+    const blockedEl = target.closest(BLOCKED)
+    const isBlocked = Boolean(blockedEl) || computed === 'not-allowed'
 
     if (isBlocked) {
-      if (computed === 'not-allowed') hideNativeOn(target)
+      hideNativeOn(blockedEl ?? target)
 
       blocked = true
       hovering = false
