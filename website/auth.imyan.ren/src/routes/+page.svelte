@@ -6,7 +6,7 @@
     startAuthentication,
     WebAuthnError,
   } from '@simplewebauthn/browser'
-  import { HoverCard, Terminal, TerminalPrompt } from '@yanren/common'
+  import { HoverCard, Terminal } from '@yanren/common'
   import type { PageData } from './$types'
 
   let { data }: { data: PageData } = $props()
@@ -87,12 +87,8 @@
 
 <div class="auth-page">
   <div class="auth-shell">
-    <Terminal>
+    <Terminal title={data.user ? 'auth / session' : 'auth / login'} meta={sessionId || '------'}>
       {#if data.user}
-        <TerminalPrompt hostname="root@auth.imyan.ren:~$" showCursor>
-          session --status
-        </TerminalPrompt>
-
         <div class="profile-row">
           {#if data.user.image}
             <img
@@ -153,10 +149,6 @@
           </button>
         </div>
       {:else}
-        <TerminalPrompt hostname="root@auth.imyan.ren:~$" showCursor>
-          auth --login
-        </TerminalPrompt>
-
         <p class="auth-hint">Authentication required to continue.</p>
 
         <div class="actions">
@@ -214,10 +206,6 @@
           </HoverCard>
         </div>
       {/if}
-
-      <div class="session-meta">
-        SESSION_ID: <span>{sessionId || '------'}</span>
-      </div>
     </Terminal>
   </div>
 </div>
@@ -308,6 +296,19 @@
     cursor: pointer;
     box-sizing: border-box;
     word-break: normal;
+    border-radius: 0;
+  }
+
+  :global(.auth-btn:hover),
+  :global(.auth-btn:focus-visible) {
+    background: var(--c-neon) !important;
+    border-color: var(--c-neon) !important;
+    color: var(--c-bg) !important;
+  }
+
+  :global(.auth-btn:hover .hc-corner),
+  :global(.auth-btn:focus-visible .hc-corner) {
+    opacity: 0 !important;
   }
 
   :global(.auth-btn:disabled) {
@@ -379,14 +380,5 @@
     color: #ff3c3c;
     text-decoration: underline;
     text-underline-offset: 4px;
-  }
-
-  .session-meta {
-    padding-top: 0.75rem;
-    border-top: 1px dashed var(--c-grid);
-    font-size: 0.7rem;
-    opacity: 0.45;
-    text-align: center;
-    letter-spacing: 0.06em;
   }
 </style>

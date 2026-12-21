@@ -1,6 +1,5 @@
 export { default as GeekCursor } from './lib/geek-cursor/GeekCursor.svelte'
 export { default as Footer } from './lib/footer/Footer.svelte'
-export { default as GeekDecorations } from './lib/geek-decorations/GeekDecorations.svelte'
 export { default as HoverCard } from './lib/hover-card/hover-card.svelte'
 export { default as MouseFollow } from './lib/mouse/mouse-follow/mouse-follow.svelte'
 export { default as MouseLight } from './lib/mouse/mouse-light/mouse-light.svelte'

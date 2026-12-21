@@ -73,9 +73,11 @@
     {@const isExternal = /^https?:\/\//.test(item.link)}
     <a
       class="font-outfit link {item.class ||
-        ''} inline-flex px-3 py-2 mt-2 mr-2 rounded-none gap-2 text-inherit bg-gray-50 text-gray-900 transition-all transition-duration-300 decoration-none hover:text-white dark:bg-gray-50/10 dark:text-white border border-black/5 dark:border-white/10"
+        ''} inline-flex px-3 py-2 mt-2 mr-2 rounded-none gap-2 text-inherit decoration-none hover:text-white"
       class:hide-name={item.hideName}
       href={item.link}
+      aria-label={item.name}
+      title={item.name}
       target={isExternal ? '_blank' : undefined}
       rel={isExternal ? 'noopener noreferrer' : undefined}
     >
@@ -92,16 +94,18 @@
     margin-top: 1rem;
 
     .link {
-      /* --at-apply: 'inline-flex px-3 py-2 mt-2 mr-2 rounded-none gap-2 text-inherit bg-gray-50 transition-all transition-duration-300 decoration-none hover:text-white dark:bg-gray-50/10 border border-black/5 dark:border-white/10'; */
-      transform: translateY(0);
-      will-change: transform, box-shadow;
       position: relative;
       overflow: hidden;
+      border: 1px solid var(--c-border);
+      background: transparent;
+      transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
     }
 
     .link:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+      border-color: transparent;
     }
 
     .icon {

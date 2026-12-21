@@ -6,7 +6,7 @@
     startRegistration,
     WebAuthnError,
   } from '@simplewebauthn/browser'
-  import { HoverCard, Terminal, TerminalCursor, TerminalPrompt } from '@yanren/common'
+  import { HoverCard, Terminal } from '@yanren/common'
   import type { PageData } from './$types'
 
   type PasskeyItem = PageData['passkeys'][number]
@@ -229,47 +229,31 @@
 
 <div class="account-page">
   <!-- Session / Account Terminal -->
-  <Terminal>
-    <TerminalPrompt hostname="root@auth.imyan.ren:~$">whoami</TerminalPrompt>
+  <Terminal title="auth / account" meta={data.rpID}>
+    <div class="account-header-row">
+      <div class="command-output profile-row">
+        {#if data.user.image}
+          <img src={data.user.image} alt={data.user.name} class="avatar" />
+        {:else}
+          <div class="avatar avatar-fallback">{data.user.name.slice(0, 1)}</div>
+        {/if}
 
-    <div class="command-output profile-row">
-      {#if data.user.image}
-        <img src={data.user.image} alt={data.user.name} class="avatar" />
-      {:else}
-        <div class="avatar avatar-fallback">{data.user.name.slice(0, 1)}</div>
-      {/if}
-
-      <div class="profile-meta">
-        <div class="profile-name">{data.user.name}</div>
-        <div class="profile-detail">{data.user.email}</div>
-        <div class="profile-detail">rp_id: <span class="highlight">{data.rpID}</span></div>
+        <div class="profile-meta">
+          <div class="profile-name">{data.user.name}</div>
+          <div class="profile-detail">{data.user.email}</div>
+        </div>
       </div>
-    </div>
 
-    <TerminalPrompt hostname="root@auth.imyan.ren:~$">
       <button
         type="button"
         onclick={() => signOut({ redirectTo: '/' })}
         class="logout-cmd"
       >logout</button>
-      <TerminalCursor />
-    </TerminalPrompt>
+    </div>
   </Terminal>
 
   <!-- Passkeys Management -->
-  <Terminal>
-    <TerminalPrompt hostname="root@auth.imyan.ren:~$">
-      passkeys --list
-    </TerminalPrompt>
-
-    <div class="command-output">
-      {#if data.dbConfigured}
-        Found {passkeys.length} registered {passkeys.length === 1 ? 'passkey' : 'passkeys'}.
-      {:else}
-        Storage unavailable.
-      {/if}
-    </div>
-
+  <Terminal title="auth / passkeys" meta={data.dbConfigured ? `${passkeys.length} registered` : 'unavailable'}>
     {#if !data.dbConfigured}
       <div class="notice notice-warn" role="alert">
         D1 binding <code>DB</code> is not configured yet. Bind <code>auth-passkeys</code> as
@@ -416,11 +400,7 @@
 
   <!-- Login History -->
   {#if data.dbConfigured}
-    <Terminal>
-      <TerminalPrompt hostname="root@auth.imyan.ren:~$">
-        last -n 20
-      </TerminalPrompt>
-
+    <Terminal title="auth / logs" meta={`last ${data.loginLogs.length}`}>
       {#if data.loginLogs.length === 0}
         <div class="empty-state">No login events recorded yet.</div>
       {:else}
@@ -453,7 +433,7 @@
 
   <!-- Quick Access -->
   <section class="sites-section" aria-label="Quick Access">
-    <h2 class="section-heading">services</h2>
+    <h2 class="section-heading"><span class="section-slash">//</span> services</h2>
     <div class="sites-grid">
       {#each data.sites as site (site.url)}
         <HoverCard as="a" href={site.url} class="site-card">
@@ -523,24 +503,30 @@
     word-break: break-all;
   }
 
-  .highlight {
-    color: var(--c-terminal-highlight);
+  .account-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
   }
 
   .logout-cmd {
     background: transparent;
-    border: 0;
-    padding: 0;
+    border: 1px solid #ff3c3c;
+    border-radius: 0;
+    padding: 0.4rem 0.85rem;
     color: #ff3c3c;
     font-family: inherit;
-    font-size: inherit;
+    font-size: 0.8rem;
     cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
   }
 
   .logout-cmd:hover,
   .logout-cmd:focus-visible {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+    background: #ff3c3c;
+    color: #fff;
   }
 
   .add-form {
@@ -583,6 +569,19 @@
     cursor: pointer;
     flex-shrink: 0;
     word-break: normal;
+    border-radius: 0;
+  }
+
+  :global(.add-btn:not(:disabled):hover),
+  :global(.add-btn:not(:disabled):focus-visible) {
+    background: var(--c-neon) !important;
+    border-color: var(--c-neon) !important;
+    color: var(--c-bg) !important;
+  }
+
+  :global(.add-btn:hover .hc-corner),
+  :global(.add-btn:focus-visible .hc-corner) {
+    opacity: 0 !important;
   }
 
   :global(.add-btn:disabled) {
@@ -728,7 +727,9 @@
   .cmd-btn:hover,
   .cmd-btn:focus-visible {
     opacity: 1;
-    border-color: var(--c-text);
+    border-color: var(--c-neon);
+    background: var(--c-neon);
+    color: var(--c-bg);
   }
 
   .cmd-btn:disabled {
@@ -744,20 +745,27 @@
 
   .cmd-btn-danger-outline {
     color: #ff3c3c;
-    border-color: color-mix(in srgb, #ff3c3c 35%, transparent);
+    border-color: color-mix(in srgb, #ff3c3c 45%, transparent);
   }
 
   .cmd-btn-danger-outline:hover,
   .cmd-btn-danger-outline:focus-visible {
     border-color: #ff3c3c;
-    background: color-mix(in srgb, #ff3c3c 10%, transparent);
+    background: #ff3c3c;
+    color: #fff;
   }
 
   .cmd-btn-danger {
     color: #ff3c3c;
     border-color: #ff3c3c;
-    background: color-mix(in srgb, #ff3c3c 12%, transparent);
+    background: transparent;
     opacity: 1;
+  }
+
+  .cmd-btn-danger:hover,
+  .cmd-btn-danger:focus-visible {
+    background: #ff3c3c;
+    color: #fff;
   }
 
   .backup-note {
@@ -834,11 +842,16 @@
   .section-heading {
     margin: 0;
     font-family: 'Fira Code', 'Consolas', monospace;
-    font-size: 0.78rem;
-    font-weight: 500;
+    font-size: 0.82rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    opacity: 0.6;
+    letter-spacing: 0.08em;
+    opacity: 0.85;
+  }
+
+  .section-slash {
+    color: var(--c-neon);
+    margin-right: 0.25rem;
   }
 
   .sites-grid {

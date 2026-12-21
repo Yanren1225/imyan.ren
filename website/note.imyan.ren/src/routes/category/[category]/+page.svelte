@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageData } from './$types'
-  import { HoverCard, Terminal, TerminalPrompt } from '@yanren/common'
+  import { HoverCard, Terminal } from '@yanren/common'
   import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
@@ -12,20 +12,21 @@
 
 <div class="container">
   <div class="terminal-header-wrapper">
-    <Terminal>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$">
-        <a href="/" class="cmd-link">cd ~</a>
-        <span class="cmd-sep">|</span>
+    <Terminal title="note / category" meta={data.category}>
+      <div class="command-nav">
+        <a href="/" class="cmd-link">{i18n.t.back_home}</a>
+        <span class="cmd-sep">/</span>
         <a href="/category" class="cmd-link">{i18n.t.all_categories}</a>
-      </TerminalPrompt>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$"
-        >list-notes --category={data.category}</TerminalPrompt
-      >
+      </div>
       <div class="command-output">
         <h1 class="page-title">{data.category}</h1>
         <p class="command-summary">
           {i18n.t.found_notes_category
             .replace('{count}', String(data.posts.length))
+            .replace(
+              '{unit}',
+              data.posts.length === 1 ? i18n.t.note_singular : i18n.t.note_plural,
+            )
             .replace('{category}', data.category)}
         </p>
       </div>
@@ -69,10 +70,13 @@
     margin-bottom: 40px;
   }
 
+  .command-nav {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--c-border);
+  }
+
   .command-output {
     color: var(--c-text);
-    padding-left: 20px;
-    margin-top: 5px;
   }
 
   .page-title {

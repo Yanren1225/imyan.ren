@@ -131,9 +131,8 @@
 
       @media (prefers-color-scheme: dark) {
         text-shadow:
-          0 0 5px var(--c-neon),
-          0 0 15px var(--c-neon),
-          0 0 30px var(--c-neon);
+          0 0 6px var(--c-neon),
+          0 0 18px rgb(from var(--c-neon) r g b / 0.5);
       }
     }
   }
@@ -142,14 +141,13 @@
      深色走霓虹闪烁，浅色走故障抖动；媒体查询只留给禁用 JS 的 noscript 兜底 */
   :global(html[data-theme='dark']) #hero .font-bold {
     text-shadow:
-      0 0 5px var(--c-neon),
-      0 0 15px var(--c-neon),
-      0 0 30px var(--c-neon);
-    animation: neon-flicker 15s linear infinite;
+      0 0 6px var(--c-neon),
+      0 0 18px rgb(from var(--c-neon) r g b / 0.5);
+    animation: neon-flicker 12s linear infinite;
   }
 
   :global(html[data-theme='light']) #hero .font-bold {
-    animation: glitch-anim 4s infinite;
+    animation: glitch-anim 6s infinite;
   }
 
   @keyframes caret-blink {
@@ -181,19 +179,13 @@
     left: 0;
     width: 100%;
     height: 0.82em;
-    border-radius: 0.04em;
+    border-radius: 0;
     background: var(--c-text-hover);
 
     /* 打字过程中常亮，打完才开始闪，像真实终端 */
     &.blink {
       animation: caret-blink 1.06s step-end infinite;
     }
-  }
-
-  :global(html[data-theme='dark']) .caret-bar {
-    box-shadow:
-      0 0 0.12em var(--c-neon),
-      0 0 0.36em rgb(from var(--c-neon) r g b / 0.55);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -204,264 +196,43 @@
   }
 
   @keyframes neon-flicker {
-    /* Steady On (0-40%) - 6 seconds */
     0%,
-    39.9% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    /* Start Animation (Dim State) */
-    40%,
-    40.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    /* S: ... */
-    41%,
-    42% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    42.1%,
-    42.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    43%,
-    44% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    44.1%,
-    44.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    45%,
-    46% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    46.1%,
-    49.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    /* Gap */
-
-    /* O: --- */
-    50%,
-    54% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    54.1%,
-    55.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    56%,
-    60% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    60.1%,
-    61.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    62%,
-    66% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    66.1%,
-    69.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    /* Gap */
-
-    /* S: ... */
-    70%,
-    71% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    71.1%,
-    72.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    73%,
-    74% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    74.1%,
-    75.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
+    72%,
     76%,
-    77% {
-      opacity: 1;
-      text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
-    }
-
-    77.1%,
-    79.9% {
-      opacity: 0.3;
-      text-shadow: 0 0 2px var(--c-neon);
-    }
-
-    /* Final Gap to loop */
-
-    /* Steady On (80-100%) */
     80%,
     100% {
       opacity: 1;
       text-shadow:
-        0 0 5px var(--c-neon),
-        0 0 15px var(--c-neon),
-        0 0 30px var(--c-neon),
-        0 0 60px var(--c-neon);
+        0 0 6px var(--c-neon),
+        0 0 18px rgb(from var(--c-neon) r g b / 0.5);
+    }
+
+    74%,
+    78% {
+      opacity: 0.55;
+      text-shadow: 0 0 4px rgb(from var(--c-neon) r g b / 0.45);
     }
   }
 
   @keyframes glitch-anim {
-    0% {
+    0%,
+    84%,
+    89%,
+    100% {
       text-shadow: none;
       transform: none;
     }
-    /* First glitch (earlier and stronger) */
-    20% {
-      text-shadow: none;
-      transform: none;
-    }
-    21% {
-      text-shadow:
-        3px 0 #ff3c3c,
-        -3px 0 #00d2ff;
-      transform: skewX(15deg);
-    }
-    22% {
-      text-shadow:
-        -3px 0 #ff3c3c,
-        3px 0 #00d2ff;
-      transform: skewX(-15deg);
-    }
-    23% {
-      text-shadow:
-        2px 2px #ff3c3c,
-        -2px -2px #00d2ff;
-      transform: translate(-2px, 2px);
-    }
-    24% {
-      text-shadow: none;
-      transform: none;
-    }
-
-    /* Second glitch */
-    60% {
-      text-shadow: none;
-      transform: none;
-    }
-    61% {
+    85% {
       text-shadow:
         2px 0 #ff3c3c,
-        -2px 0 #00d2ff;
+        -2px 0 #00a8e8;
       transform: skewX(10deg);
     }
-    62% {
+    87% {
       text-shadow:
         -2px 0 #ff3c3c,
-        2px 0 #00d2ff;
+        2px 0 #00a8e8;
       transform: skewX(-10deg);
-    }
-    63% {
-      text-shadow: none;
-      transform: none;
-    }
-
-    /* Third glitch (end loop) */
-    90% {
-      text-shadow: none;
-      transform: none;
-    }
-    91% {
-      text-shadow:
-        4px 0 #ff3c3c,
-        -4px 0 #00d2ff;
-      transform: skewX(20deg);
-    }
-    92% {
-      text-shadow:
-        -4px 0 #ff3c3c,
-        4px 0 #00d2ff;
-      transform: skewX(-20deg);
-    }
-    93% {
-      text-shadow: none;
-      transform: none;
     }
   }
 </style>

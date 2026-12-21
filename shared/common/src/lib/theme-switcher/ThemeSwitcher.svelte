@@ -129,17 +129,17 @@
     font-family: 'Fira Code', 'Consolas', monospace;
     font-size: 0.75rem;
     line-height: 1.25rem;
-    min-height: 2.75rem;
+    min-height: 1.75rem;
+    padding: 0 0.25rem;
     opacity: 0.75;
     cursor: pointer;
-    transition: color 0.2s, opacity 0.2s, text-shadow 0.2s;
+    transition: color 0.2s, opacity 0.2s;
   }
 
   .theme-switcher:hover,
   .theme-switcher:focus-visible {
     color: var(--c-text-hover);
     opacity: 1;
-    text-shadow: 0 0 5px var(--c-text-hover);
   }
 
   .theme-switcher:focus-visible {

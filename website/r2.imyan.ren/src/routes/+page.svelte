@@ -3,8 +3,6 @@
   import { deserialize, enhance } from '$app/forms'
   import {
     Terminal,
-    TerminalPrompt,
-    TerminalCursor,
     modal,
     toast,
   } from '@yanren/common'
@@ -201,37 +199,24 @@
 
 <div class="container">
   <div class="terminal-wrapper">
-    <Terminal>
-      <TerminalPrompt hostname="root@r2.imyan.ren:~$"
-        >list bucket --name "{data.bucketName}"</TerminalPrompt
-      >
-      {#if data.error}
-        <div class="command-output error">{data.error}</div>
-      {:else}
-        <div class="command-output">
-          Found {data.files.length} files. Total size: {formatBytes(
-            data.files.reduce((acc, file) => acc + (file.size || 0), 0),
-          )}
-          {#if data.truncated}
-            <span class="truncated-notice">(list truncated at {data.files.length} objects)</span>
-          {/if}
-        </div>
-      {/if}
+    <Terminal title="r2 / {data.bucketName}" meta={`${data.files.length} files`}>
+      <div class="bucket-bar">
+        {#if data.error}
+          <div class="command-output error">{data.error}</div>
+        {:else}
+          <div class="command-output">
+            Total size: {formatBytes(
+              data.files.reduce((acc, file) => acc + (file.size || 0), 0),
+            )}
+            {#if data.truncated}
+              <span class="truncated-notice">(truncated at {data.files.length} objects)</span>
+            {/if}
+          </div>
+        {/if}
 
-      <div class="mt-4">
-        <TerminalPrompt hostname="root@r2.imyan.ren:~$">
-          <form
-            action="?/logout"
-            method="POST"
-            class="inline-block"
-          >
-            <button
-              class="bg-transparent border-0 p-0 text-[#ef4444] cursor-pointer hover:underline font-inherit"
-              >logout</button
-            >
-          </form>
-          <TerminalCursor></TerminalCursor>
-        </TerminalPrompt>
+        <form action="?/logout" method="POST" class="inline-block">
+          <button type="submit" class="logout-btn">logout</button>
+        </form>
       </div>
     </Terminal>
   </div>
@@ -249,6 +234,12 @@
       }}
       ondragleave={() => (isDragging = false)}
       ondrop={handleDrop}
+      onkeydown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          document.getElementById('file-upload')?.click()
+        }
+      }}
     >
       <form
         action="?/upload"
@@ -354,11 +345,37 @@
     margin-bottom: 30px;
   }
 
+  .bucket-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
   .command-output {
     color: var(--c-text);
-    opacity: 0.7;
-    padding-left: 20px;
-    margin-top: 5px;
+    opacity: 0.78;
+  }
+
+  .logout-btn {
+    background: transparent;
+    border: 1px solid #ef4444;
+    border-radius: 0;
+    padding: 4px 12px;
+    color: #ef4444;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.85rem;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
+  }
+
+  .logout-btn:hover,
+  .logout-btn:focus-visible {
+    background: #ef4444;
+    color: #fff;
   }
 
   .command-output.error {
@@ -378,7 +395,7 @@
 
   .upload-zone {
     width: 100%;
-    border: 2px dashed var(--c-bg-soft);
+    border: 1px dashed var(--c-border);
     border-radius: 0;
     position: relative;
     transition: all 0.2s ease;
@@ -444,10 +461,10 @@
     padding: 60px;
     text-align: center;
     color: var(--c-text);
-    opacity: 0.5;
+    opacity: 0.6;
     background: var(--c-bg-soft);
-    border-radius: 12px;
-    border: 1px dashed rgb(255 255 255 / 0.1);
+    border-radius: 0;
+    border: 1px dashed var(--c-border);
   }
 
   .error-state {
@@ -455,7 +472,7 @@
     text-align: center;
     color: #ef4444;
     background: rgb(239 68 68 / 0.08);
-    border-radius: 12px;
-    border: 1px dashed rgb(239 68 68 / 0.35);
+    border-radius: 0;
+    border: 1px dashed rgb(239 68 68 / 0.45);
   }
 </style>

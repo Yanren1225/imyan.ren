@@ -100,7 +100,6 @@
   .language-list > li > button:focus-visible {
     opacity: 1;
     color: var(--c-text-hover, currentColor);
-    text-shadow: 0 0 5px var(--c-text-hover, transparent);
   }
 
   .language-list > li > button:focus-visible {
@@ -112,6 +111,5 @@
     opacity: 1;
     color: var(--c-text-hover, currentColor);
     font-weight: 600;
-    text-shadow: 0 0 5px var(--c-text-hover, transparent);
   }
 </style>

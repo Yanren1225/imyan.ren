@@ -173,7 +173,8 @@
     max-width: 400px;
     background: var(--c-bg);
     border: 1px solid var(--c-border);
-    box-shadow: 0 0 15px rgb(0 0 0 / 0.5);
+    border-radius: 0;
+    box-shadow: none;
     font-family: 'Fira Code', monospace;
   }
 
@@ -244,33 +245,40 @@
     font-size: 0.9rem;
     cursor: pointer;
     background: transparent;
-    border: 1px solid transparent;
+    border: 1px solid var(--c-border);
+    border-radius: 0;
     font-family: inherit;
     text-transform: uppercase;
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease;
   }
 
   .btn-cancel {
     color: var(--c-text);
-    border: 1px solid var(--c-text);
-    opacity: 0.6;
+    border-color: var(--c-border);
   }
 
   .btn-cancel:hover,
   .btn-cancel:focus-visible {
-    opacity: 1;
-    background: var(--c-card-bg-hover);
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-bg);
   }
 
   .btn-confirm {
-    background: var(--c-neon);
-    color: #000;
-    border: 1px solid var(--c-neon);
+    background: transparent;
+    color: var(--c-neon);
+    border-color: var(--c-neon);
     font-weight: 600;
   }
 
-  .btn-confirm:hover {
-    background: transparent;
-    color: var(--c-neon);
+  .btn-confirm:hover,
+  .btn-confirm:focus-visible {
+    background: var(--c-neon);
+    border-color: var(--c-neon);
+    color: var(--c-bg);
   }
 
   /* Warning Type Styling */
@@ -293,14 +301,15 @@
   }
 
   .type-warning .btn-confirm {
-    background: #f59e0b;
+    background: transparent;
     border-color: #f59e0b;
-    color: #000;
+    color: #f59e0b;
   }
 
-  .type-warning .btn-confirm:hover {
-    background: transparent;
-    color: #f59e0b;
+  .type-warning .btn-confirm:hover,
+  .type-warning .btn-confirm:focus-visible {
+    background: #f59e0b;
+    color: #000;
   }
 
   /* Error Type Styling */
@@ -323,13 +332,14 @@
   }
 
   .type-error .btn-confirm {
-    background: #ef4444;
+    background: transparent;
     border-color: #ef4444;
-    color: white;
+    color: #ef4444;
   }
 
-  .type-error .btn-confirm:hover {
-    background: transparent;
-    color: #ef4444;
+  .type-error .btn-confirm:hover,
+  .type-error .btn-confirm:focus-visible {
+    background: #ef4444;
+    color: white;
   }
 </style>

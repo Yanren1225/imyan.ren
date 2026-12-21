@@ -29,7 +29,7 @@
     text-align: center;
     border: 1px solid color-mix(in srgb, #ff3c3c 45%, var(--c-border));
     background: var(--c-card-bg);
-    border-radius: 0.5rem;
+    border-radius: 0;
   }
 
   h1 {

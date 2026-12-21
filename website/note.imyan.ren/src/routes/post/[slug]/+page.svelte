@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { PageData } from './$types'
-  import { MarkdownBody, Terminal, TerminalPrompt } from '@yanren/common'
+  import { MarkdownBody, Terminal } from '@yanren/common'
+  import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
 </script>
@@ -13,26 +14,23 @@
 
 <div class="post-container">
   <div class="terminal-header-wrapper">
-    <Terminal>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$">
-        <a href="/" class="cmd-link">cd ~</a>
-      </TerminalPrompt>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$"
-        >cat {data.post.slug}.md</TerminalPrompt
-      >
+    <Terminal title="note / post" meta="{data.post.slug}.md">
+      <div class="post-nav-row">
+        <a href="/" class="cmd-link">{i18n.t.back_home}</a>
+      </div>
       <div class="file-info">
         <div class="meta-line">
-          <span class="meta-label">Title:</span>
+          <span class="meta-label">{i18n.t.label_title}</span>
           <span class="meta-value">{data.post.title}</span>
         </div>
         <div class="meta-line">
-          <span class="meta-label">Date:</span>
+          <span class="meta-label">{i18n.t.label_date}</span>
           <span class="meta-value"
             >{new Date(data.post.date).toISOString().split('T')[0]}</span
           >
         </div>
         <div class="meta-line">
-          <span class="meta-label">Category:</span>
+          <span class="meta-label">{i18n.t.label_category}</span>
           {#if data.hasPublicCategory}
             <a
               href="/category/{encodeURIComponent(data.post.category)}"
@@ -42,7 +40,6 @@
             <span class="meta-value">{data.post.category}</span>
           {/if}
         </div>
-        <div class="meta-line separator">---</div>
       </div>
     </Terminal>
   </div>
@@ -75,10 +72,14 @@
   .file-info {
     font-family: 'Fira Code', monospace;
     color: var(--c-text);
-    margin-top: 10px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
+  }
+
+  .post-nav-row {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--c-border);
   }
 
   .meta-line {
@@ -103,11 +104,6 @@
 
   .meta-link:hover {
     text-decoration-style: solid;
-  }
-
-  .separator {
-    color: var(--c-grid);
-    margin-top: 10px;
   }
 
   .cmd-link {

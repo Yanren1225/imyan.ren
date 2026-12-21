@@ -59,7 +59,6 @@
   @media (hover: hover) {
     :global(.friend-item.is-denied:hover .name) {
       color: #ff3c3c !important;
-      text-shadow: 0 0 5px #ff3c3c !important;
       text-decoration: line-through;
     }
   }
@@ -77,7 +76,6 @@
 
         .name {
           color: var(--c-neon);
-          text-shadow: 0 0 5px var(--c-neon);
         }
       }
     }
@@ -94,7 +92,7 @@
 
     .desc {
       font-size: 12px;
-      opacity: 0.6;
+      opacity: 0.72;
       white-space: nowrap;
       line-height: 1.4;
       overflow: hidden;

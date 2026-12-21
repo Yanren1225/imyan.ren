@@ -48,7 +48,7 @@
 <GeekCursor />
 
 <div class="app-layout">
-  <div class="lang-switch-wrapper mb-4">
+  <div class="lang-switch-wrapper mb-4 flex justify-end">
     <LanguageSwitcher {i18n} {languages} {formatText} />
   </div>
 

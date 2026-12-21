@@ -8,7 +8,7 @@
 
   import Header from '$lib/components/header/header.svelte'
   import PageTransition from '$lib/components/page-transition/page-transition.svelte'
-  import { Footer, GeekCursor, GeekDecorations, SiteHead } from '@yanren/common'
+  import { Footer, GeekCursor, SiteHead } from '@yanren/common'
 
   let { children } = $props()
 
@@ -32,7 +32,6 @@
 />
 
 <GeekCursor />
-<GeekDecorations />
 
 <div class="app-layout">
   <Header />

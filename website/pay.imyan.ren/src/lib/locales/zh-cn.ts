@@ -1,7 +1,7 @@
 export const dict = {
-  payTitle: 'sponsor --user 炎忍',
-  introText: '// 如果你喜欢我做的东西，可以请我喝杯咖啡。',
-  subText: '> 每一杯咖啡都会编译成更多有趣的作品。',
+  payTitle: '支持炎忍',
+  introText: '如果你喜欢我做的东西，可以请我喝杯咖啡。',
+  subText: '每一杯咖啡都会编译成更多有趣的作品。',
   payment: 'select payment_method',
   chooseMethod: '选择一种支付方式',
   alipay: '支付宝',

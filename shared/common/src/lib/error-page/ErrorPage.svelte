@@ -1,7 +1,5 @@
 <script lang="ts">
   import Terminal from '../terminal/Terminal.svelte'
-  import TerminalPrompt from '../terminal/TerminalPrompt.svelte'
-  import TerminalLine from '../terminal/TerminalLine.svelte'
 
   interface Props {
     status?: number | string
@@ -13,44 +11,34 @@
   let {
     status = 404,
     message = 'Unknown Error',
-    hostname = 'root@imyan.ren:~$',
+    hostname = '',
     backHref = '/',
   }: Props = $props()
+
+  const hostLabel = $derived(
+    hostname
+      ? hostname.replace(/^root@/, '').replace(/:~\$$/, '').trim()
+      : '',
+  )
 </script>
 
 <div class="error-page">
-  <Terminal>
-    <TerminalPrompt {hostname}>
-      <span class="command">cat /status</span>
-    </TerminalPrompt>
-    <TerminalLine>
+  <Terminal title="error / {status}" meta={hostLabel}>
+    <div class="error-body">
       <h1 class="error-code">{status}</h1>
-    </TerminalLine>
+      <p class="error-message">{message}</p>
+    </div>
 
-    <TerminalPrompt {hostname}>
-      <span class="command">cat /message</span>
-    </TerminalPrompt>
-    <TerminalLine>
-      <span class="error-message">{message}</span>
-    </TerminalLine>
-
-    <TerminalPrompt {hostname}>
-      <span class="command">help</span>
-    </TerminalPrompt>
-    <TerminalLine>Available commands:</TerminalLine>
-    <TerminalLine>
-      <a href={backHref} class="home-link">cd /home</a>
-      <span class="help-desc">- Return to homepage</span>
-    </TerminalLine>
-
-    <TerminalPrompt {hostname} showCursor></TerminalPrompt>
+    <div class="error-actions">
+      <a href={backHref} class="home-link">← Return home</a>
+    </div>
   </Terminal>
 </div>
 
 <style>
   .error-page {
-    padding: 80px 20px;
-    max-width: 800px;
+    padding: 64px 20px;
+    max-width: 560px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -58,16 +46,17 @@
     min-height: 60vh;
   }
 
-  .command {
-    margin-left: 10px;
-    color: var(--c-text);
+  .error-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .error-code {
     color: #c62828;
-    font-weight: bold;
-    font-size: inherit;
-    line-height: inherit;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1.1;
     margin: 0;
   }
 
@@ -83,28 +72,41 @@
 
   .error-message {
     color: var(--c-text);
-    opacity: 0.9;
+    opacity: 0.85;
+    margin: 0;
+  }
+
+  .error-actions {
+    padding-top: 8px;
+    border-top: 1px solid var(--c-border);
+    display: flex;
+    justify-content: flex-start;
   }
 
   .home-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border: 1px solid var(--c-neon);
+    border-radius: 0;
+    background: transparent;
     color: var(--c-neon);
-    text-decoration: underline;
-    font-weight: bold;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition:
+      background-color 0.16s ease,
+      color 0.16s ease;
   }
 
-  .home-link:hover {
-    text-decoration: none;
-    opacity: 0.8;
+  .home-link:hover,
+  .home-link:focus-visible {
+    background: var(--c-neon);
+    color: var(--c-bg);
   }
 
   .home-link:focus-visible {
-    outline: 1px dashed var(--c-neon);
-    outline-offset: 3px;
-  }
-
-  .help-desc {
-    margin-left: 10px;
-    opacity: 0.7;
-    font-size: 0.9em;
+    outline: 2px solid var(--c-neon);
+    outline-offset: 2px;
   }
 </style>

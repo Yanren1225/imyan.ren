@@ -5,6 +5,7 @@
   interface Props {
     as?: string
     enableTopBar?: boolean
+    enableCorners?: boolean
     enableLift?: boolean
     enableLight?: boolean
     intensity?: number
@@ -16,8 +17,9 @@
 
   let {
     as: tag = 'div',
-    enableTopBar = true,
-    enableLift = true,
+    enableTopBar = false,
+    enableCorners = true,
+    enableLift = false,
     enableLight = true,
     intensity = 1,
     denied = false,
@@ -27,8 +29,18 @@
   }: Props = $props()
 </script>
 
+{#snippet inner()}
+  {#if enableCorners && !denied}
+    <span class="hc-corner hc-tl" aria-hidden="true"></span>
+    <span class="hc-corner hc-tr" aria-hidden="true"></span>
+    <span class="hc-corner hc-bl" aria-hidden="true"></span>
+    <span class="hc-corner hc-br" aria-hidden="true"></span>
+  {/if}
+  {@render children?.()}
+{/snippet}
+
 {#snippet content()}
-  {@const finalClass = `hover-card-container ${className || ''} ${enableTopBar ? 'has-top-bar' : ''} ${enableLift ? 'has-lift' : ''} ${denied ? 'is-denied' : ''}`}
+  {@const finalClass = `hover-card-container ${className || ''} ${enableTopBar ? 'has-top-bar' : ''} ${enableCorners && !denied ? 'has-corners' : ''} ${enableLift ? 'has-lift' : ''} ${denied ? 'is-denied' : ''}`}
   {#if enableLight}
     <MouseLight
       as={tag}
@@ -36,7 +48,7 @@
       aria-disabled={denied || undefined}
       {...others}
     >
-      {@render children?.()}
+      {@render inner()}
     </MouseLight>
   {:else}
     <svelte:element
@@ -45,7 +57,7 @@
       aria-disabled={denied || undefined}
       {...others}
     >
-      {@render children?.()}
+      {@render inner()}
     </svelte:element>
   {/if}
 {/snippet}
@@ -62,16 +74,19 @@
   :global(.hover-card-container) {
     display: flex;
     background-color: var(--c-card-bg);
-    /* Default padding can be overridden by class */
     border-radius: 0;
-    transition: all 0.2s ease-out;
-    border: 1px solid var(--c-grid);
+    box-shadow: none;
+    transition:
+      border-color 0.18s ease-out,
+      background-color 0.18s ease-out,
+      color 0.18s ease-out,
+      transform 0.18s ease-out;
+    border: 1px solid var(--c-border);
     position: relative;
     overflow: hidden;
     text-decoration: none;
     color: var(--c-text);
 
-    /* Reset link styles if it's an <a> tag */
     @media (hover: hover) {
       &:hover {
         color: var(--c-text);
@@ -79,7 +94,46 @@
     }
   }
 
-  /* --- Top Bar (Tech Deco Corner) --- */
+  /* --- Corner Brackets (B) --- */
+  :global(.hover-card-container .hc-corner) {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 2;
+    transition: opacity 0.18s ease-out;
+  }
+
+  :global(.hover-card-container .hc-tl) {
+    top: 0;
+    left: 0;
+    border-top: 2px solid var(--c-neon);
+    border-left: 2px solid var(--c-neon);
+  }
+
+  :global(.hover-card-container .hc-tr) {
+    top: 0;
+    right: 0;
+    border-top: 2px solid var(--c-neon);
+    border-right: 2px solid var(--c-neon);
+  }
+
+  :global(.hover-card-container .hc-bl) {
+    bottom: 0;
+    left: 0;
+    border-bottom: 2px solid var(--c-neon);
+    border-left: 2px solid var(--c-neon);
+  }
+
+  :global(.hover-card-container .hc-br) {
+    bottom: 0;
+    right: 0;
+    border-bottom: 2px solid var(--c-neon);
+    border-right: 2px solid var(--c-neon);
+  }
+
+  /* --- Optional Top Bar (legacy opt-in) --- */
   :global(.hover-card-container.has-top-bar)::before {
     content: '';
     position: absolute;
@@ -88,7 +142,7 @@
     width: 0;
     height: 2px;
     background-color: var(--c-neon);
-    transition: width 0.3s ease;
+    transition: width 0.25s ease;
   }
 
   @media (hover: hover) {
@@ -97,17 +151,24 @@
     }
   }
 
-  /* --- Hover Effects --- */
+  /* --- Hover & Focus States (Zero Shadow) --- */
   @media (hover: hover) {
     :global(.hover-card-container):hover {
       background-color: var(--c-card-bg-hover);
       border-color: var(--c-neon);
-      box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+    }
+
+    :global(.hover-card-container.has-corners):hover .hc-corner {
+      opacity: 1;
     }
 
     :global(.hover-card-container.has-lift):hover {
       transform: translateY(-2px);
     }
+  }
+
+  :global(.hover-card-container.has-corners):focus-visible .hc-corner {
+    opacity: 1;
   }
 
   /* --- Access Denied State --- */
@@ -132,17 +193,12 @@
       }
     }
 
-    &::before {
-      background-color: #ff3c3c !important;
-      width: 100% !important;
-      opacity: 0.5;
-    }
-
     :global(img) {
       filter: grayscale(100%) contrast(1.2) !important;
       border-color: #ff3c3c !important;
     }
   }
+
   :global(.hover-card-container):focus-visible {
     outline: 2px solid var(--c-neon);
     outline-offset: 2px;
@@ -154,6 +210,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     :global(.hover-card-container),
+    :global(.hover-card-container .hc-corner),
     :global(.hover-card-container.has-top-bar)::before {
       transition: none;
     }

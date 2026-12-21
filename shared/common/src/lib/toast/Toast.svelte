@@ -196,8 +196,9 @@
     width: 300px;
     background: var(--c-bg);
     border: 1px solid var(--c-border);
+    border-radius: 0;
     margin-bottom: 10px;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+    box-shadow: none;
     overflow: hidden;
     pointer-events: auto;
     font-family: 'Fira Code', monospace;

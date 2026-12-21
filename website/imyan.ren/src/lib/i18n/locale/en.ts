@@ -22,6 +22,13 @@ export default {
     comment: '/var/log',
     travelling: '/dev/random',
   },
+  nav_label: {
+    home: 'home',
+    friend: 'friends',
+    about: 'about',
+    comment: 'guestbook',
+    travelling: 'travellings',
+  },
 
   travelling_title: 'Travellings',
   info: [

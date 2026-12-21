@@ -48,7 +48,7 @@
 </script>
 
 <div id="project">
-  <span class="title">{i18n.t.project}</span>
+  <h2 class="section-title"><span class="section-slash">//</span> {i18n.t.project}</h2>
   <div class="projects">
     {#each projects as item, index (item.title)}
       <ScrollReveal delay={Math.min(index * 50, 150)}>
@@ -79,10 +79,17 @@
     margin-top: 3rem;
   }
 
-  #project .title {
-    font-size: 3rem;
-    font-weight: bold;
+  #project .section-title {
+    margin: 0;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 1.5rem;
+    font-weight: 600;
     color: var(--c-text);
+  }
+
+  #project .section-slash {
+    color: var(--c-neon);
+    margin-right: 0.25rem;
   }
 
   #project .projects {
@@ -134,7 +141,7 @@
       bottom: 5px;
       right: 10px;
       font-size: 10px;
-      opacity: 0.1;
+      opacity: 0.35;
       pointer-events: none;
     }
 
@@ -156,7 +163,6 @@
 
         .title {
           color: var(--c-neon);
-          text-shadow: 0 0 5px var(--c-neon);
         }
       }
     }

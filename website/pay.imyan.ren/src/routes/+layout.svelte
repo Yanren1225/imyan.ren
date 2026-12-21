@@ -13,7 +13,7 @@
 </script>
 
 <SiteHead
-  title="Pay --user Yanren"
+  title={i18n.t.payTitle}
   description="支持炎忍：支付宝、微信或 QQ 钱包。"
   {favicon}
   canonical="https://pay.imyan.ren/"

@@ -1,21 +1,33 @@
 <script lang="ts">
   interface Props {
+    title?: string
+    meta?: string
+    showStatus?: boolean
     children?: import('svelte').Snippet
     class?: string
     [key: string]: any
   }
-  let { children, class: className, ...others }: Props = $props()
+  let {
+    title = '',
+    meta = '',
+    showStatus = true,
+    children,
+    class: className,
+    ...others
+  }: Props = $props()
 </script>
 
 <div class="terminal-box {className || ''}" {...others}>
-  <div class="terminal-header" aria-hidden="true">
-    <div class="tui-controls">
-      <span class="control">[-]</span>
-      <span class="control">[□]</span>
-      <span class="control close">[×]</span>
+  {#if title || meta}
+    <div class="terminal-header" aria-hidden="true">
+      <span class="tui-title">{title}</span>
+      {#if meta}
+        <span class="tui-meta">{meta}</span>
+      {:else if showStatus}
+        <span class="tui-dot"></span>
+      {/if}
     </div>
-    <div class="tui-title">yanren@term:~</div>
-  </div>
+  {/if}
   <div class="terminal-content">
     {@render children?.()}
   </div>
@@ -24,12 +36,11 @@
 <style>
   .terminal-box {
     background: var(--c-card-bg);
-    padding: 30px;
     box-sizing: border-box;
     border-radius: 0;
     box-shadow: none;
     width: 100%;
-    border: 1px solid var(--c-grid);
+    border: 1px solid var(--c-border);
     font-family: 'Fira Code', 'Consolas', monospace;
     color: var(--c-text);
     position: relative;
@@ -39,53 +50,56 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px dashed var(--c-grid);
-    font-family: 'Fira Code', monospace;
-  }
-
-  .tui-controls {
-    display: flex;
-    gap: 10px;
-    font-size: 14px;
-    color: var(--c-text);
-    opacity: 0.5;
-  }
-
-  .tui-controls .control {
-    transition: color 0.2s;
-  }
-
-  .tui-controls .control:hover {
-    color: var(--c-neon);
-  }
-
-  .tui-controls .close:hover {
-    color: #ff3c3c;
+    gap: 12px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--c-border);
+    background: var(--c-bg-soft);
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+    line-height: 1.4;
   }
 
   .tui-title {
+    color: var(--c-text);
+    opacity: 0.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tui-meta {
+    color: var(--c-neon);
     font-size: 12px;
-    opacity: 0.5;
+    flex-shrink: 0;
+    opacity: 0.9;
+  }
+
+  .tui-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--c-neon);
+    flex-shrink: 0;
   }
 
   .terminal-content {
-    font-size: 16px;
+    padding: 16px 20px;
+    font-size: 15px;
     line-height: 1.6;
-    word-break: break-all;
+    word-break: break-word;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 14px;
   }
 
   @media (max-width: 600px) {
-    .terminal-box {
-      padding: 20px;
+    .terminal-header {
+      padding: 6px 12px;
     }
 
     .terminal-content {
+      padding: 14px 16px;
       font-size: 14px;
+      gap: 12px;
     }
   }
 </style>

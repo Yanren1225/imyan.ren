@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageData } from './$types'
-  import { HoverCard, Terminal, TerminalPrompt } from '@yanren/common'
+  import { HoverCard, Terminal } from '@yanren/common'
   import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
@@ -12,20 +12,21 @@
 
 <div class="container">
   <div class="terminal-header-wrapper">
-    <Terminal>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$">
-        <a href="/" class="cmd-link">cd ~</a>
-      </TerminalPrompt>
-      <TerminalPrompt hostname="root@note.imyan.ren:~$"
-        >{i18n.t.list_categories}</TerminalPrompt
-      >
+    <Terminal title="note / categories" meta={`${data.categories.length}`}>
+      <div class="command-nav">
+        <a href="/" class="cmd-link">{i18n.t.back_home}</a>
+      </div>
       <div class="command-output">
         <h1 class="page-title">{i18n.t.all_categories}</h1>
         <p class="command-summary">
-          {i18n.t.found_categories.replace(
-            '{count}',
-            String(data.categories.length),
-          )}
+          {i18n.t.found_categories
+            .replace('{count}', String(data.categories.length))
+            .replace(
+              '{unit}',
+              data.categories.length === 1
+                ? i18n.t.category_singular
+                : i18n.t.category_plural,
+            )}
         </p>
       </div>
     </Terminal>
@@ -40,7 +41,12 @@
       >
         <h2 class="category-name">{category.name}/</h2>
         <span class="category-count">
-          {i18n.t.notes_count.replace('{count}', String(category.count))}
+          {i18n.t.notes_count
+            .replace('{count}', String(category.count))
+            .replace(
+              '{unit}',
+              category.count === 1 ? i18n.t.note_singular : i18n.t.note_plural,
+            )}
         </span>
       </HoverCard>
     {/each}
@@ -60,10 +66,13 @@
     margin-bottom: 40px;
   }
 
+  .command-nav {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--c-border);
+  }
+
   .command-output {
     color: var(--c-text);
-    padding-left: 20px;
-    margin-top: 5px;
   }
 
   .page-title {

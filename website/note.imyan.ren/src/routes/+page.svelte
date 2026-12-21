@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PageData } from './$types'
-  import { HoverCard, Terminal, TerminalPrompt } from '@yanren/common'
+  import { HoverCard, Terminal } from '@yanren/common'
   import { i18n } from '$lib/i18n'
 
   let { data }: { data: PageData } = $props()
@@ -15,14 +15,13 @@
     <!-- Main Content -->
     <div class="main-content">
       <div class="terminal-header-wrapper">
-        <Terminal>
-          <TerminalPrompt hostname="root@note.imyan.ren:~$"
-            >{i18n.t.list_notes_recent}</TerminalPrompt
-          >
+        <Terminal title="note / recent" meta={`${data.posts.length} ${data.posts.length === 1 ? 'item' : 'items'}`}>
           <div class="command-output">
             <h1 class="page-title">{i18n.t.recent_notes}</h1>
             <p class="command-summary">
-              {i18n.t.found_notes.replace('{count}', String(data.posts.length))}
+              {i18n.t.found_notes
+                .replace('{count}', String(data.posts.length))
+                .replace('{unit}', data.posts.length === 1 ? i18n.t.note_singular : i18n.t.note_plural)}
             </p>
           </div>
         </Terminal>
@@ -60,11 +59,7 @@
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="sticky-container">
-        <Terminal>
-          <TerminalPrompt hostname="root@note.imyan.ren:~$"
-            >{i18n.t.tree_categories}</TerminalPrompt
-          >
-
+        <Terminal title="note / categories" meta={`${data.categories.length}`}>
           <div class="tree-container">
             <div class="tree-root">.</div>
             <ul class="tree-list">
@@ -125,8 +120,6 @@
 
   .command-output {
     color: var(--c-text);
-    padding-left: 20px;
-    margin-top: 5px;
   }
 
   .page-title {
@@ -217,8 +210,6 @@
   }
 
   .tree-container {
-    padding-left: 20px;
-    margin-top: 5px;
     font-family: 'Fira Code', monospace;
     font-size: 0.9rem;
   }
@@ -265,9 +256,8 @@
   }
 
   .tree-footer {
-    padding-left: 20px;
     padding-top: 10px;
-    border-top: 1px dashed var(--c-grid);
+    border-top: 1px solid var(--c-border);
     font-family: 'Fira Code', monospace;
     font-size: 0.85rem;
   }

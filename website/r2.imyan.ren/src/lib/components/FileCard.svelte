@@ -129,13 +129,13 @@
     width: 48px;
     height: 48px;
     flex-shrink: 0;
-    border-radius: 8px;
+    border-radius: 0;
     overflow: hidden;
     background: var(--c-bg-soft);
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgb(255 255 255 / 0.05);
+    border: 1px solid var(--c-border);
     z-index: 1;
   }
 
@@ -187,24 +187,32 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: 0;
     color: var(--c-text);
-    opacity: 0.6;
-    transition: all 0.2s;
+    opacity: 0.75;
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      opacity 0.16s ease;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     cursor: pointer;
   }
 
-  .action-btn:hover {
+  .action-btn:hover,
+  .action-btn:focus-visible {
     opacity: 1;
-    background: var(--c-bg-soft);
-    color: var(--c-neon);
+    background: var(--c-neon);
+    border-color: var(--c-neon);
+    color: var(--c-bg);
   }
 
-  .action-btn.delete:hover {
-    color: #ef4444;
-    background: rgb(239 68 68 / 0.1);
+  .action-btn.delete:hover,
+  .action-btn.delete:focus-visible {
+    color: #fff;
+    border-color: #ef4444;
+    background: #ef4444;
   }
 
   .upload-progress,

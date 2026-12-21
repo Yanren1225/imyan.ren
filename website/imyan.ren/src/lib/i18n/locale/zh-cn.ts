@@ -22,6 +22,13 @@ export default {
     comment: '/var/log',
     travelling: '/dev/random',
   },
+  nav_label: {
+    home: '首页',
+    friend: '友链',
+    about: '关于',
+    comment: '留言',
+    travelling: '开往',
+  },
 
   travelling_title: '开往-友链接力',
   info: ['前端、Flutter 与 Android 开发者，略懂后端。', '热爱创造有趣的项目。'],

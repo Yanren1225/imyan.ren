@@ -135,7 +135,7 @@
     padding: 0.5em 1em;
     border-left: 3px solid var(--c-neon);
     background: var(--c-card-bg);
-    border-radius: 0 4px 4px 0;
+    border-radius: 0;
     color: var(--c-text);
   }
 
@@ -148,7 +148,7 @@
     padding: 0.2em 0.4em;
     font-size: 0.875em;
     background: var(--c-card-bg);
-    border-radius: 4px;
+    border-radius: 0;
     font-family: 'Fira Code', 'JetBrains Mono', 'Cascadia Code', monospace;
   }
 
@@ -159,7 +159,7 @@
     overflow-x: auto;
     background: var(--c-card-bg);
     border: 1px solid var(--c-card-bg-hover);
-    border-radius: 6px;
+    border-radius: 0;
     line-height: 1.5;
   }
 
@@ -205,7 +205,7 @@
   .markdown-body :global(img) {
     max-width: 100%;
     height: auto;
-    border-radius: 6px;
+    border-radius: 0;
   }
 
   /* Task lists (GitHub style) */
