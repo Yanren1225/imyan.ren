@@ -38,6 +38,7 @@ export default {
     travelling: '开往',
   },
 
+  comment_title: '留言',
   travelling_title: '开往-友链接力',
   info: ['前端、Flutter 与 Android 开发者，略懂后端。', '热爱创造有趣的项目。'],
   project: '项目',

@@ -38,6 +38,7 @@ export default {
     travelling: 'travellings',
   },
 
+  comment_title: 'Guestbook',
   travelling_title: 'Travellings',
   info: [
     'Frontend, Flutter & Android developer with some backend skills.',
