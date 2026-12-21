@@ -1,8 +1,11 @@
 import { createAuth } from '@yanren/auth'
+import Credentials from '@auth/sveltekit/providers/credentials'
 import GitHub from '@auth/sveltekit/providers/github'
 import Google from '@auth/sveltekit/providers/google'
 import { env } from '$env/dynamic/private'
 import { dev } from '$app/environment'
+import { getAllowedEmails, isEmailAllowed, sanitizeCallbackUrl } from '$lib/server/auth-helpers'
+import { consumeLoginTicket, getDb } from '$lib/server/passkey'
 
 const requiredEnv = [
   'AUTH_SECRET',
@@ -12,7 +15,7 @@ const requiredEnv = [
   'GOOGLE_SECRET',
 ] as const
 
-export const { handle, signIn, signOut } = createAuth(() => {
+export const { handle, signIn, signOut } = createAuth((event) => {
   const missingEnv = requiredEnv.filter((key) => !env[key])
 
   if (missingEnv.length > 0) {
@@ -20,21 +23,7 @@ export const { handle, signIn, signOut } = createAuth(() => {
   }
 
   const requireEnv = (key: (typeof requiredEnv)[number]) => env[key] as string
-
-  const allowedEmails = new Set(
-    (env.ALLOWED_EMAILS || '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  )
-
-  const isAllowedRedirectHost = (hostname: string) => {
-    const cookieDomain = env.COOKIE_DOMAIN?.replace(/^\./, '')
-
-    if (!cookieDomain) return false
-
-    return hostname === cookieDomain || hostname.endsWith(`.${cookieDomain}`)
-  }
+  const allowedEmails = getAllowedEmails()
 
   return {
     secret: requireEnv('AUTH_SECRET'),
@@ -43,35 +32,42 @@ export const { handle, signIn, signOut } = createAuth(() => {
     providers: [
       GitHub({ clientId: requireEnv('GITHUB_ID'), clientSecret: requireEnv('GITHUB_SECRET') }),
       Google({ clientId: requireEnv('GOOGLE_ID'), clientSecret: requireEnv('GOOGLE_SECRET') }),
+      Credentials({
+        id: 'passkey',
+        name: 'Passkey',
+        credentials: {
+          ticket: { type: 'text' },
+        },
+        async authorize(credentials) {
+          const ticket = typeof credentials?.ticket === 'string' ? credentials.ticket.trim() : ''
+          if (!ticket) return null
+
+          const db = getDb(event.platform)
+          if (!db) return null
+
+          const user = await consumeLoginTicket(db, ticket)
+          if (!user || !isEmailAllowed(user.email, allowedEmails)) {
+            return null
+          }
+
+          return {
+            id: user.email,
+            email: user.email,
+            name: user.user_name || user.email,
+            image: user.user_picture || undefined,
+          }
+        },
+      }),
     ],
     callbacks: {
       async signIn({ user }: { user: { email?: string | null } }) {
-        if (allowedEmails.size > 0) {
-          const email = typeof user?.email === 'string' ? user.email.trim().toLowerCase() : ''
-          if (!email || !allowedEmails.has(email)) {
-            return false
-          }
+        if (allowedEmails.size > 0 && !isEmailAllowed(user?.email, allowedEmails)) {
+          return false
         }
         return true
       },
       async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
-        if (url.startsWith('/') && !url.startsWith('//')) return `${baseUrl}${url}`
-
-        try {
-          const targetUrl = new URL(url)
-          const isAllowedProtocol =
-            targetUrl.protocol === 'https:' || (dev && targetUrl.protocol === 'http:')
-
-          if (!isAllowedProtocol) return baseUrl
-
-          if (targetUrl.origin === baseUrl || isAllowedRedirectHost(targetUrl.hostname)) {
-            return url
-          }
-        } catch {
-          return baseUrl
-        }
-
-        return baseUrl
+        return sanitizeCallbackUrl(url, baseUrl)
       },
     },
     pages: {

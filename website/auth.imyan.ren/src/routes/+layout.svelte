@@ -6,15 +6,17 @@
   import favicon from '$lib/assets/favicon.svg'
 
   let { children } = $props()
+
+  let title = $derived(
+    page.url.pathname === '/error'
+      ? 'Access Denied - Yanren'
+      : page.url.pathname.startsWith('/account')
+        ? 'Account - Yanren'
+        : 'System Access - Yanren',
+  )
 </script>
 
-<SiteHead
-  title={page.url.pathname === '/error'
-    ? 'Access Denied - Yanren'
-    : 'System Access - Yanren'}
-  description="Yanren 统一认证入口。"
-  {favicon}
-/>
+<SiteHead {title} description="Yanren 统一认证入口。" {favicon} />
 
 <GeekCursor />
 

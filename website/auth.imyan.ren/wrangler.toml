@@ -1,0 +1,12 @@
+name = "auth-imyan-ren"
+compatibility_date = "2026-08-04"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = ".svelte-kit/cloudflare"
+
+# Create a free D1 database first:
+#   npx wrangler d1 create auth-passkeys
+# Then replace database_id below with the returned UUID and run schema.sql.
+[[d1_databases]]
+binding = "DB"
+database_name = "auth-passkeys"
+database_id = "200f7aed-57f1-45fb-b8bf-a380a9cb1a9b"
