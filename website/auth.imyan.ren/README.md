@@ -103,7 +103,7 @@ npx wrangler d1 execute auth-passkeys --remote --file=./schema.sql
 5. **相关 API**：
    - `GET /api/passkey`：获取当前登录邮箱的 Passkey 列表
    - `POST /api/passkey/register/options` / `verify`：绑定新 Passkey（需已登录）
-   - `POST /api/passkey/login/options` / `verify`：Passkey 无用户名登录，验签后生成一次性 D1 票据交给 Auth.js `passkey` Credentials provider 建立会话
+   - `POST /api/passkey/login/options` / `verify`：Passkey 无用户名登录，验签后生成一次性 D1 票据交给 Auth.js `credentials` Provider 建立会话
    - `PATCH /api/passkey/[id]` / `DELETE /api/passkey/[id]`：重命名 / 删除自己的 Passkey
 
 ## 部署

@@ -33,7 +33,7 @@ export const { handle, signIn, signOut } = createAuth((event) => {
       GitHub({ clientId: requireEnv('GITHUB_ID'), clientSecret: requireEnv('GITHUB_SECRET') }),
       Google({ clientId: requireEnv('GOOGLE_ID'), clientSecret: requireEnv('GOOGLE_SECRET') }),
       Credentials({
-        id: 'passkey',
+        id: 'credentials',
         name: 'Passkey',
         credentials: {
           ticket: { type: 'text' },

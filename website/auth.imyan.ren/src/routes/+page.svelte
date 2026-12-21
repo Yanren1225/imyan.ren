@@ -58,7 +58,7 @@
         return
       }
 
-      const signInRes = await signIn('passkey', {
+      const signInRes = await signIn('credentials', {
         ticket: verifyData.ticket,
         redirectTo: data.callbackUrl,
         redirect: false,
