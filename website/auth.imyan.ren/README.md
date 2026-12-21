@@ -67,7 +67,7 @@ pnpm serve:auth.imyan.ren
 ## 行为说明
 
 - 登录页：`src/routes/+page.svelte`（支持 Passkey / GitHub / Google；已登录且无外部 `callbackUrl` 时自动跳转到 `/account`）
-- 账户面板：`src/routes/account/+page.svelte`（账户信息、Passkey 添加 / 重命名 / 删除、退出登录与快捷站点入口）
+- 账户面板：`src/routes/account/+page.svelte`（账户信息、Passkey 添加 / 重命名 / 删除、最近登录记录、退出登录与快捷站点入口）
 - 认证配置：`src/auth.ts`
 - Hook 入口：`src/hooks.server.ts`
 - 只允许跳转到相对路径、同源 URL 或 `COOKIE_DOMAIN` 下的根域/子域

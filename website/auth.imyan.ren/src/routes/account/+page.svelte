@@ -414,6 +414,39 @@
     {/if}
   </Terminal>
 
+  <!-- Login History -->
+  {#if data.dbConfigured}
+    <Terminal>
+      <TerminalPrompt hostname="root@auth.imyan.ren:~$">
+        last -n 20
+      </TerminalPrompt>
+
+      {#if data.loginLogs.length === 0}
+        <div class="empty-state">No login events recorded yet.</div>
+      {:else}
+        <ul class="log-list">
+          {#each data.loginLogs as log (log.id)}
+            <li class="log-item">
+              <div class="log-main">
+                <span class="tag log-method">{log.method}</span>
+                {#if log.passkeyLabel}
+                  <span class="log-label">{log.passkeyLabel}</span>
+                {/if}
+                <span class="log-device">{log.device}</span>
+              </div>
+              <div class="log-meta">
+                {#if log.ip}
+                  <span>{log.ip}{log.country ? ` (${log.country})` : ''}</span>
+                {/if}
+                <span>{formatTimestamp(log.createdAt)}</span>
+              </div>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </Terminal>
+  {/if}
+
   <!-- Quick Access -->
   <section class="sites-section" aria-label="Quick Access">
     <h2 class="section-heading">services</h2>
@@ -730,6 +763,59 @@
     word-break: normal;
   }
 
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--c-grid);
+    background: var(--c-bg-soft);
+    font-size: 0.78rem;
+    word-break: normal;
+  }
+
+  .log-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.6rem;
+    min-width: 0;
+  }
+
+  .log-method {
+    color: var(--c-neon);
+    border-color: color-mix(in srgb, var(--c-neon) 45%, transparent);
+  }
+
+  .log-label {
+    font-weight: 600;
+    color: var(--c-text);
+  }
+
+  .log-device {
+    opacity: 0.65;
+  }
+
+  .log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem 0.9rem;
+    font-size: 0.72rem;
+    opacity: 0.55;
+    flex-shrink: 0;
+  }
+
   .sites-section {
     display: flex;
     flex-direction: column;
@@ -782,6 +868,15 @@
 
     .passkey-actions {
       align-self: flex-end;
+    }
+
+    .log-item {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .log-meta {
+      justify-content: flex-start;
     }
   }
 </style>

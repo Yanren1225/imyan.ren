@@ -4,7 +4,8 @@ import GitHub from '@auth/sveltekit/providers/github'
 import Google from '@auth/sveltekit/providers/google'
 import { env } from '$env/dynamic/private'
 import { dev } from '$app/environment'
-import { getAllowedEmails, isEmailAllowed, sanitizeCallbackUrl } from '$lib/server/auth-helpers'
+import { getAllowedEmails, isEmailAllowed, normalizeEmail, sanitizeCallbackUrl } from '$lib/server/auth-helpers'
+import { recordLoginEvent } from '$lib/server/login-logs'
 import { consumeLoginTicket, getDb } from '$lib/server/passkey'
 
 const requiredEnv = [
@@ -60,10 +61,26 @@ export const { handle, signIn, signOut } = createAuth((event) => {
       }),
     ],
     callbacks: {
-      async signIn({ user }: { user: { email?: string | null } }) {
+      async signIn({
+        user,
+        account,
+      }: {
+        user: { email?: string | null }
+        account?: { provider?: string } | null
+      }) {
         if (allowedEmails.size > 0 && !isEmailAllowed(user?.email, allowedEmails)) {
           return false
         }
+
+        const provider = account?.provider
+        const email = normalizeEmail(user?.email)
+        if (email && (provider === 'github' || provider === 'google')) {
+          await recordLoginEvent(getDb(event.platform), event.request, {
+            email,
+            method: provider,
+          })
+        }
+
         return true
       },
       async redirect({ url, baseUrl }: { url: string; baseUrl: string }) {

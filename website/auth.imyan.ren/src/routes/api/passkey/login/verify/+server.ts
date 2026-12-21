@@ -5,6 +5,7 @@ import {
 } from '@simplewebauthn/server'
 import type { RequestHandler } from './$types'
 import { isEmailAllowed } from '$lib/server/auth-helpers'
+import { recordLoginEvent } from '$lib/server/login-logs'
 import {
   NO_STORE_HEADERS,
   base64UrlDecode,
@@ -89,6 +90,11 @@ export const POST: RequestHandler = async (event) => {
 
   const { newCounter, credentialDeviceType, credentialBackedUp } = verification.authenticationInfo
   await updatePasskeyAfterLogin(db, passkey.id, newCounter, credentialDeviceType, credentialBackedUp)
+  await recordLoginEvent(db, event.request, {
+    email: passkey.email,
+    method: 'passkey',
+    passkeyLabel: passkey.label,
+  })
 
   const ticket = await createLoginTicket(db, {
     email: passkey.email,

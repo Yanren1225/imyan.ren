@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit'
 import type { PageServerLoad } from './$types'
 import { isEmailAllowed, normalizeEmail } from '$lib/server/auth-helpers'
+import { listLoginLogs, type PublicLoginLog } from '$lib/server/login-logs'
 import {
   getDb,
   getWebAuthnConfig,
@@ -32,9 +33,15 @@ export const load: PageServerLoad = async (event) => {
   const { rpID } = getWebAuthnConfig(event.url)
 
   let passkeys: PublicPasskey[] = []
+  let loginLogs: PublicLoginLog[] = []
   if (db) {
     const rows = await listPasskeysByEmail(db, email)
     passkeys = rows.map(toPublicPasskey)
+    try {
+      loginLogs = await listLoginLogs(db, email, 20)
+    } catch {
+      loginLogs = []
+    }
   }
 
   return {
@@ -44,6 +51,7 @@ export const load: PageServerLoad = async (event) => {
       image: session?.user?.image || null,
     },
     passkeys,
+    loginLogs,
     dbConfigured: Boolean(db),
     rpID,
     sites: QUICK_SITES,
