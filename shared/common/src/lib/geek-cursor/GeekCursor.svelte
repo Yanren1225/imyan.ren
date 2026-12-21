@@ -58,6 +58,22 @@
   let textCheckFrame = 0
   let pendingTextCheck: { target: Element; x: number; y: number } | null = null
   let pointerWorking = false
+  let lastTouchTime = 0
+  let hasFinePointer = $state(false)
+
+  const TOUCH_MOUSE_GUARD_MS = 800
+
+  const isSyntheticMouse = () =>
+    !hasFinePointer || Date.now() - lastTouchTime < TOUCH_MOUSE_GUARD_MS
+
+  const markTouch = () => {
+    lastTouchTime = Date.now()
+    hide()
+  }
+
+  const markTouchEnd = () => {
+    lastTouchTime = Date.now()
+  }
 
   // 圆点精确跟随；描边拖尾更紧一些，hover 时不至于“追不上”
   const trail = new Spring<Point>({ ...OFFSCREEN }, {
@@ -297,11 +313,10 @@
 
   const handleMove = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') {
-      visible = false
-      usingNative = false
-      clearHideNative()
+      markTouch()
       return
     }
+    if (!hasFinePointer) return
 
     pointerWorking = true
 
@@ -322,8 +337,10 @@
       event.pointerType !== 'mouse' &&
       event.pointerType !== 'pen'
     ) {
+      markTouch()
       return
     }
+    if (!hasFinePointer) return
 
     showAt(event.clientX, event.clientY, !visible || reducedMotion)
 
@@ -331,9 +348,9 @@
     updatePointerState(event.target, event.clientX, event.clientY)
   }
 
-  // 某些嵌入式浏览器/合成事件只派发 mouse 事件，补一层兜底
+  // 某些嵌入式浏览器/合成事件只派发 mouse 事件，补一层兜底（忽略触摸合成事件）
   const handleMouseMove = (event: MouseEvent) => {
-    if (pointerWorking) return
+    if (pointerWorking || isSyntheticMouse()) return
 
     showAt(event.clientX, event.clientY, !visible || reducedMotion)
 
@@ -346,7 +363,7 @@
   }
 
   const handleMouseOver = (event: MouseEvent) => {
-    if (pointerWorking) return
+    if (pointerWorking || isSyntheticMouse()) return
     handleMouseMove(event)
   }
 
@@ -356,8 +373,10 @@
       event.pointerType !== 'mouse' &&
       event.pointerType !== 'pen'
     ) {
+      markTouch()
       return
     }
+    if (!hasFinePointer) return
 
     pressing = true
     lastTarget = event.target
@@ -365,12 +384,12 @@
   }
 
   const handleMouseDown = (event: MouseEvent) => {
-    if (pointerWorking || pressing) return
+    if (pointerWorking || pressing || isSyntheticMouse()) return
     handleDown(event)
   }
 
   const handleMouseUp = () => {
-    if (pointerWorking) return
+    if (pointerWorking || isSyntheticMouse()) return
     pressing = false
   }
 
@@ -396,17 +415,31 @@
   }
 
   onMount(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    reducedMotion = media.matches
+    const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const pointerMedia = window.matchMedia('(hover: hover) and (pointer: fine)')
 
-    const onChange = () => {
-      reducedMotion = media.matches
+    reducedMotion = motionMedia.matches
+    hasFinePointer = pointerMedia.matches
+
+    const onMotionChange = () => {
+      reducedMotion = motionMedia.matches
     }
 
-    media.addEventListener('change', onChange)
+    const onPointerChange = () => {
+      hasFinePointer = pointerMedia.matches
+      if (!hasFinePointer) hide()
+    }
+
+    motionMedia.addEventListener('change', onMotionChange)
+    pointerMedia.addEventListener('change', onPointerChange)
+    window.addEventListener('touchstart', markTouch, { passive: true })
+    window.addEventListener('touchend', markTouchEnd, { passive: true })
 
     return () => {
-      media.removeEventListener('change', onChange)
+      motionMedia.removeEventListener('change', onMotionChange)
+      pointerMedia.removeEventListener('change', onPointerChange)
+      window.removeEventListener('touchstart', markTouch)
+      window.removeEventListener('touchend', markTouchEnd)
       if (hoverFrame) cancelAnimationFrame(hoverFrame)
       cancelTextCheck()
       clearHideNative()
@@ -431,7 +464,7 @@
 <svelte:document onmouseleave={hide} onvisibilitychange={handleVisibilityChange} />
 
 <svelte:head>
-  {#if visible && !usingNative}
+  {#if visible && !usingNative && hasFinePointer}
     <style>
       @media (hover: hover) and (pointer: fine) {
         html,
@@ -465,7 +498,7 @@
   {/if}
 </svelte:head>
 
-{#if visible && !usingNative}
+{#if visible && !usingNative && hasFinePointer}
   <div
     class="cursor-axis axis-x"
     class:hovering
@@ -692,6 +725,15 @@
     box-shadow:
       0 0 0 1px rgb(255 255 255 / 0.22),
       0 0 8px #ff3c3c;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .cursor-dot,
+    .cursor-ring,
+    .cursor-text,
+    .cursor-axis {
+      display: none !important;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
