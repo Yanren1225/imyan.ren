@@ -1,2 +1,8 @@
+#   +-----------------------------+
+#   |  poyo!                      |
+#   |  You found a secret room.   |
+#   |  U U D D L R L R B A        |
+#   |  hi@imyan.ren               |
+#   +-----------------------------+
 User-agent: *
 Disallow:

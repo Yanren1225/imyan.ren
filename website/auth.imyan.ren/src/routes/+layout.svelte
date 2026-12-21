@@ -16,7 +16,12 @@
   )
 </script>
 
-<SiteHead {title} description="Yanren 统一认证入口。" {favicon} />
+<SiteHead
+  {title}
+  description="Yanren 统一认证入口。"
+  {favicon}
+  appleTouchIcon="/apple-touch-icon.png"
+/>
 
 <GeekCursor />
 

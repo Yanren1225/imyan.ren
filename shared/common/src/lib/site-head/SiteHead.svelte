@@ -3,6 +3,7 @@
     title?: string
     description?: string
     favicon?: string
+    appleTouchIcon?: string
     canonical?: string
     ogImage?: string
     ogType?: string
@@ -16,6 +17,7 @@
     title,
     description,
     favicon,
+    appleTouchIcon,
     canonical,
     ogImage,
     ogType = 'website',
@@ -44,6 +46,10 @@
 
   {#if favicon}
     <link rel="icon" href={favicon} />
+  {/if}
+
+  {#if appleTouchIcon}
+    <link rel="apple-touch-icon" sizes="180x180" href={appleTouchIcon} />
   {/if}
 
   {#if themeColor}

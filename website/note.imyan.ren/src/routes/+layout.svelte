@@ -2,7 +2,7 @@
   import '../app.css'
   import 'virtual:uno.css'
   import { page } from '$app/state'
-  import { GeekCursor, Footer, LanguageSwitcher, SiteHead } from '@yanren/common'
+  import { GeekCursor, Footer, LanguageSwitcher, SiteEasterEggs, SiteHead } from '@yanren/common'
   import { i18n, type Locale } from '$lib/i18n'
   import favicon from '$lib/assets/favicon.svg'
 
@@ -37,7 +37,9 @@
   title={pageTitle}
   description={pageDescription}
   {favicon}
+  appleTouchIcon="/apple-touch-icon.png"
   canonical={`https://note.imyan.ren${page.url.pathname}`}
+  ogImage="https://note.imyan.ren/og-image.png"
   ogType={pageOgType}
   ogSiteName="note.imyan.ren"
   ogLocale={i18n.locale === 'zh-cn' ? 'zh_CN' : 'en_US'}
@@ -46,6 +48,7 @@
 />
 
 <GeekCursor />
+<SiteEasterEggs siteName="note.imyan.ren" />
 
 <div class="app-layout">
   <div class="lang-switch-wrapper mb-4 flex justify-end">

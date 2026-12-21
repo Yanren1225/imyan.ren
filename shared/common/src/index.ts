@@ -20,3 +20,5 @@ export { default as Toaster } from './lib/toast/Toaster.svelte'
 export { toast } from './lib/toast/store.svelte'
 
 export { default as MarkdownBody } from './lib/markdown-body/MarkdownBody.svelte'
+export { default as KirbyIcon } from './lib/easter-eggs/KirbyIcon.svelte'
+export { default as SiteEasterEggs } from './lib/easter-eggs/SiteEasterEggs.svelte'

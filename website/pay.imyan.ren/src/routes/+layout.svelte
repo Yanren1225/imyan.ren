@@ -1,7 +1,7 @@
 <script lang="ts">
   import '../app.css'
   import 'virtual:uno.css'
-  import { Footer, GeekCursor, SiteHead } from '@yanren/common'
+  import { Footer, GeekCursor, SiteEasterEggs, SiteHead } from '@yanren/common'
   import { i18n } from '$lib/i18n'
   import favicon from '$lib/assets/favicon.svg'
 
@@ -16,7 +16,9 @@
   title={i18n.t.payTitle}
   description="支持炎忍：支付宝、微信或 QQ 钱包。"
   {favicon}
+  appleTouchIcon="/apple-touch-icon.png"
   canonical="https://pay.imyan.ren/"
+  ogImage="https://pay.imyan.ren/og-image.png"
   ogSiteName="pay.imyan.ren"
   ogLocale={i18n.locale === 'zh-cn' ? 'zh_CN' : 'en_US'}
   themeColor="#f2f2f2"
@@ -24,6 +26,7 @@
 />
 
 <GeekCursor />
+<SiteEasterEggs siteName="pay.imyan.ren" />
 
 <div class="app-layout">
   <main>

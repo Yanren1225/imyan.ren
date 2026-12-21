@@ -12,6 +12,7 @@
   title="R2 Dashboard - Yanren"
   description="Yanren 的 R2 文件管理。"
   {favicon}
+  appleTouchIcon="/apple-touch-icon.png"
 />
 
 <GeekCursor />

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Terminal from '../terminal/Terminal.svelte'
+  import KirbyIcon from '../easter-eggs/KirbyIcon.svelte'
 
   interface Props {
     status?: number | string
@@ -20,13 +21,25 @@
       ? hostname.replace(/^root@/, '').replace(/:~\$$/, '').trim()
       : '',
   )
+
+  const isNotFound = $derived(String(status) === '404')
 </script>
 
 <div class="error-page">
   <Terminal title="error / {status}" meta={hostLabel}>
-    <div class="error-body">
-      <h1 class="error-code">{status}</h1>
-      <p class="error-message">{message}</p>
+    <div class="error-row">
+      <div class="error-mascot">
+        <KirbyIcon size={64} />
+      </div>
+      <div class="error-body">
+        <h1 class="error-code">{status}</h1>
+        {#if isNotFound}
+          <p class="error-quip">Kirby inhaled this page.</p>
+          <p class="error-message">{message}</p>
+        {:else}
+          <p class="error-message">{message}</p>
+        {/if}
+      </div>
     </div>
 
     <div class="error-actions">
@@ -46,10 +59,21 @@
     min-height: 60vh;
   }
 
+  .error-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .error-mascot {
+    flex-shrink: 0;
+  }
+
   .error-body {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
 
   .error-code {
@@ -70,14 +94,22 @@
     color: #ff5f5f;
   }
 
+  .error-quip {
+    color: var(--c-neon);
+    font-size: 0.92rem;
+    font-weight: 600;
+    margin: 0;
+  }
+
   .error-message {
     color: var(--c-text);
-    opacity: 0.85;
+    opacity: 0.72;
+    font-size: 0.85rem;
     margin: 0;
   }
 
   .error-actions {
-    padding-top: 8px;
+    padding-top: 10px;
     border-top: 1px solid var(--c-border);
     display: flex;
     justify-content: flex-start;
@@ -108,5 +140,13 @@
   .home-link:focus-visible {
     outline: 2px solid var(--c-neon);
     outline-offset: 2px;
+  }
+
+  @media (max-width: 480px) {
+    .error-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
   }
 </style>
